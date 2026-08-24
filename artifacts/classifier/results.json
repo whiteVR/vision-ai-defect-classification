@@ -1,0 +1,135 @@
+{
+  "model": "efficientnet_b0",
+  "protocol": "5-fold stratified CV on MVTec test defects (non-standard split)",
+  "pretrained": true,
+  "classes": [
+    "bent",
+    "color",
+    "flip",
+    "scratch"
+  ],
+  "sample_count": 93,
+  "class_distribution": {
+    "bent": 25,
+    "color": 22,
+    "flip": 23,
+    "scratch": 23
+  },
+  "accuracy": 84.95,
+  "fold_accuracy": {
+    "values": [
+      84.21,
+      78.95,
+      89.47,
+      83.33,
+      88.89
+    ],
+    "mean": 84.97,
+    "std": 3.88
+  },
+  "confusion_matrix": [
+    [
+      20,
+      5,
+      0,
+      0
+    ],
+    [
+      6,
+      16,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      23,
+      0
+    ],
+    [
+      2,
+      1,
+      0,
+      20
+    ]
+  ],
+  "confusion_matrix_normalized": [
+    [
+      0.8,
+      0.2,
+      0.0,
+      0.0
+    ],
+    [
+      0.2727,
+      0.7273,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0,
+      0.0
+    ],
+    [
+      0.087,
+      0.0435,
+      0.0,
+      0.8695
+    ]
+  ],
+  "per_class": {
+    "bent": {
+      "precision": 71.43,
+      "recall": 80.0,
+      "f1_score": 75.47,
+      "support": 25
+    },
+    "color": {
+      "precision": 72.73,
+      "recall": 72.73,
+      "f1_score": 72.73,
+      "support": 22
+    },
+    "flip": {
+      "precision": 100.0,
+      "recall": 100.0,
+      "f1_score": 100.0,
+      "support": 23
+    },
+    "scratch": {
+      "precision": 100.0,
+      "recall": 86.96,
+      "f1_score": 93.02,
+      "support": 23
+    }
+  },
+  "macro_precision": 86.04,
+  "macro_recall": 84.92,
+  "macro_f1": 85.31,
+  "confidence": {
+    "correct": {
+      "count": 79,
+      "mean": 0.802,
+      "std": 0.126,
+      "min": 0.462,
+      "max": 0.965
+    },
+    "incorrect": {
+      "count": 14,
+      "mean": 0.58,
+      "std": 0.127,
+      "min": 0.418,
+      "max": 0.883
+    }
+  },
+  "latency_ms": {
+    "count": 93,
+    "mean": 3.917,
+    "std": 4.84,
+    "min": 2.05,
+    "max": 28.237
+  },
+  "device": "cuda"
+}

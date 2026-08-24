@@ -1,0 +1,52 @@
+{
+  "model": "patchcore",
+  "backbone": "wide_resnet50_2",
+  "pretrained": true,
+  "input_size": 256,
+  "coreset_ratio": 0.01,
+  "memory_bank_size": 2252,
+  "train_count": 220,
+  "test_count": 115,
+  "image_auroc": 99.9,
+  "pixel_auroc": 98.2,
+  "threshold": 2.7526,
+  "confusion_matrix": {
+    "tp": 93,
+    "fp": 1,
+    "tn": 21,
+    "fn": 0
+  },
+  "accuracy": 99.13,
+  "precision": 98.94,
+  "recall": 100.0,
+  "f1_score": 99.47,
+  "per_class_recall": {
+    "bent": {
+      "support": 25,
+      "detected": 25,
+      "recall": 100.0
+    },
+    "color": {
+      "support": 22,
+      "detected": 22,
+      "recall": 100.0
+    },
+    "flip": {
+      "support": 23,
+      "detected": 23,
+      "recall": 100.0
+    },
+    "scratch": {
+      "support": 23,
+      "detected": 23,
+      "recall": 100.0
+    }
+  },
+  "latency_ms": {
+    "mean": 16.0,
+    "std": 2.61,
+    "min": 11.99,
+    "max": 22.48
+  },
+  "device": "cuda"
+}

@@ -1,0 +1,16 @@
+# ============================================================
+# PyTorch CUDA Dependencies
+# Environment: Windows / NVIDIA GeForce RTX 3070 / CUDA driver 13.1
+# ============================================================
+#
+# Install this file FIRST:
+#   python -m pip install --no-cache-dir -r requirements-torch-cu130.txt
+#
+# The cu130 wheel includes the CUDA 13.0 runtime required by PyTorch.
+# A separate CUDA Toolkit installation is not required for normal execution.
+
+--index-url https://download.pytorch.org/whl/cu130
+
+torch==2.12.1
+torchvision==0.27.1
+

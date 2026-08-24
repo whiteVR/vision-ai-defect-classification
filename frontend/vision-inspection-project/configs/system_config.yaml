@@ -1,0 +1,203 @@
+# ============================================================
+# 비전 AI 기반 불량품 자동 분류 시스템 - 전체 설정
+# Vision AI Defect Classification System Configuration
+# ============================================================
+
+project:
+  name: "Vision AI Defect Classification System"
+  version: "1.0.0"
+  description: "가상 환경 기반 비전 AI 불량품 자동 분류 시스템"
+  author: "AI융합교육학과 박사과정"
+
+# ---- 데이터셋 설정 ----
+dataset:
+  name: "MVTec-AD-MetalNut"
+  source: "mvtec_ad"
+  category: "metal_nut"
+  image_size: [256, 256]           # 리사이즈 크기
+  original_size: [700, 700]        # 원본 이미지 크기
+  classes:
+    good: "양품"
+    bent: "휘어짐"
+    color: "색상이상"
+    flip: "뒤집힘"
+    scratch: "스크래치"
+  split_ratio:
+    train: 0.7
+    val: 0.15
+    test: 0.15
+  augmentation:
+    enabled: true
+    horizontal_flip: true
+    vertical_flip: true
+    rotation_range: 15             # degrees
+    brightness_range: [0.8, 1.2]
+    contrast_range: [0.8, 1.2]
+    noise_std: 0.02
+    target_samples_per_class: 500  # 증강 후 클래스당 목표 샘플 수
+
+# ---- AI 모델 설정 ----
+model:
+  # 이진 분류 모델 (양품/불량)
+  classifier:
+    architecture: "efficientnet_b0"
+    pretrained: true
+    num_classes: 2                 # good vs defect
+    input_size: [256, 256]
+    dropout: 0.3
+    
+  # 결함 유형 분류 모델
+  multi_classifier:
+    architecture: "resnet50"
+    pretrained: true
+    num_classes: 5                 # good + 4 defect types
+    input_size: [256, 256]
+    dropout: 0.4
+
+  # 결함 탐지 모델
+  detector:
+    architecture: "yolov8n"        # nano 버전 (경량)
+    input_size: [640, 640]
+    confidence_threshold: 0.5
+    iou_threshold: 0.45
+
+  # 이상탐지 모델
+  anomaly:
+    architecture: "patchcore"
+    backbone: "wide_resnet50_2"
+    input_size: [256, 256]
+    coreset_sampling_ratio: 0.1
+    num_neighbors: 9
+
+# ---- 학습 설정 ----
+training:
+  batch_size: 32
+  epochs: 50
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  scheduler: "cosine"
+  early_stopping:
+    patience: 10
+    min_delta: 0.001
+  optimizer: "adamw"
+  mixed_precision: true            # AMP 사용
+  seed: 42
+
+# ---- 가상 컨베이어 시스템 설정 ----
+conveyor:
+  belt_length_mm: 3000             # 벨트 전체 길이 (mm)
+  belt_width_mm: 400               # 벨트 폭 (mm)
+  speed_mm_per_sec: 200            # 이송 속도 (mm/s)
+  product_spacing_mm: 300          # 제품 간격 (mm)
+  sensor_position_mm: 1500         # 광전 센서 위치 (촬영 트리거)
+  classification_position_mm: 2500 # 분류 액추에이터 위치
+  encoder_resolution: 1024         # 엔코더 분해능 (pulse/rev)
+  belt_roller_diameter_mm: 50      # 롤러 직경
+
+# ---- 가상 비전 카메라 설정 ----
+camera:
+  model: "Virtual-GigE-5MP"
+  resolution: [2448, 2048]         # 5MP
+  pixel_size_um: 3.45              # 픽셀 크기 (μm)
+  frame_rate: 30                   # fps
+  exposure_time_us: 5000           # 노출 시간 (μs)
+  trigger_mode: "hardware"         # 외부 트리거 (센서 연동)
+  interface: "GigE Vision"
+  
+  lens:
+    focal_length_mm: 25
+    working_distance_mm: 300
+    fov_mm: [100, 83]              # Field of View
+    f_number: 2.8
+
+  lighting:
+    type: "ring_led"
+    color: "white"
+    intensity: 80                  # 0-100%
+    strobe_mode: true
+    strobe_duration_us: 500
+
+# ---- 가상 로봇/액추에이터 설정 ----
+robot:
+  type: "pneumatic_diverter"       # 공압 다이버터
+  response_time_ms: 50             # 동작 응답 시간
+  stroke_mm: 100                   # 스트로크
+  positions:
+    reject_lane: "left"            # 불량품 배출 방향
+    pass_lane: "straight"          # 양품 통과 방향
+  
+  # 대안: 로봇암 설정
+  robot_arm:
+    type: "delta_robot"
+    model: "Virtual-Delta-400"
+    workspace_diameter_mm: 400
+    max_speed_mm_per_sec: 3000
+    payload_kg: 1.0
+    pick_place_cycle_ms: 300
+    gripper: "vacuum_suction"
+
+# ---- PLC 제어 설정 ----
+plc:
+  model: "Virtual-PLC-1200"
+  cycle_time_ms: 10                # PLC 스캔 주기
+  communication:
+    protocol: "modbus_tcp"
+    port: 502
+  io_mapping:
+    # 입력
+    product_sensor: "I0.0"         # 제품 감지 센서
+    encoder_a: "I0.1"              # 엔코더 A상
+    encoder_b: "I0.2"              # 엔코더 B상
+    # 출력
+    camera_trigger: "Q0.0"        # 카메라 트리거
+    diverter_actuate: "Q0.1"      # 다이버터 작동
+    conveyor_run: "Q0.2"          # 컨베이어 구동
+    alarm_light: "Q0.3"           # 경고등
+
+# ---- 시스템 타이밍 설정 ----
+timing:
+  sensor_to_camera_delay_ms: 50    # 센서 감지 → 카메라 트리거
+  image_capture_ms: 10             # 이미지 취득 시간
+  ai_inference_ms: 30              # AI 추론 시간 (목표)
+  ai_inference_max_ms: 100         # AI 추론 최대 허용 시간
+  decision_to_actuator_ms: 20      # 판정 → 액추에이터 지령
+  total_max_latency_ms: 200        # 전체 최대 지연 시간
+  products_per_minute: 40          # 목표 처리량
+
+# ---- 성능 목표 ----
+performance_targets:
+  accuracy: 0.98                   # 전체 정확도
+  precision: 0.97                  # 정밀도
+  recall: 0.995                    # 재현율 (불량 미검출 방지 최우선)
+  f1_score: 0.98
+  false_negative_rate: 0.005       # 불량 미검출률 < 0.5%
+  false_positive_rate: 0.03        # 양품 오검출률 < 3%
+  throughput_ppm: 40               # 분당 처리량 (Products Per Minute)
+  uptime: 0.995                    # 시스템 가동률
+
+# ---- 대시보드 설정 ----
+dashboard:
+  update_interval_ms: 1000         # 데이터 갱신 주기
+  history_window_sec: 3600         # 이력 표시 기간 (1시간)
+  charts:
+    - type: "realtime_line"
+      title: "실시간 검사 결과"
+    - type: "pie"
+      title: "양품/불량 비율"
+    - type: "bar"
+      title: "불량 유형별 분포"
+    - type: "heatmap"
+      title: "결함 위치 히트맵"
+    - type: "gauge"
+      title: "시스템 성능 지표"
+
+# ---- 로깅 설정 ----
+logging:
+  level: "INFO"
+  save_dir: "outputs/logs"
+  save_images: true                # 판정 이미지 저장
+  save_interval: 100               # N개 제품마다 상세 로그
+  mlflow:
+    enabled: true
+    experiment_name: "defect_classification"
+    tracking_uri: "file:./outputs/mlruns"

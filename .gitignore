@@ -1,0 +1,43 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Test and analysis cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# AI/ML data and outputs
+data/
+datasets/
+models/
+checkpoints/
+outputs/
+runs/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Frontend
+node_modules/
+dist/
+frontend/.vite/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

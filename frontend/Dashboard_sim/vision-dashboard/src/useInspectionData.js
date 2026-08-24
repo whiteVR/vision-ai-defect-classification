@@ -1,0 +1,135 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+
+// 로컬 개발은 기본값을 쓰고, Vercel 배포 시에는 환경변수로 덮어쓴다.
+// .env.local 에 VITE_API_BASE=http://127.0.0.1:8000 을 넣어두면 된다.
+const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000";
+
+// 서버 라벨을 대시보드 표시명으로 변환한다.
+const SERVER_TO_DISPLAY = {
+  none: "Good",
+  good: "Good",
+  bent: "Bent",
+  color: "Color",
+  flip: "Flip",
+  scratch: "Scratch",
+};
+
+function toDisplay(serverLabel) {
+  return SERVER_TO_DISPLAY[(serverLabel ?? "").toLowerCase()] ?? "Good";
+}
+
+/** 서버 응답 한 건을 대시보드가 쓰는 형태로 정규화한다. */
+function normalize(item) {
+  // prediction은 good/defect 이진값이고, 유형은 defect_type에 담겨 온다.
+  const prediction =
+    item.prediction === "good" ? "Good" : toDisplay(item.defect_type);
+
+  // ground_truth가 없으면(실제 라인 모드) 판정값을 그대로 써서 지표를 왜곡하지 않는다.
+  const hasLabel = Boolean(item.ground_truth);
+  const groundTruth = hasLabel ? toDisplay(item.ground_truth) : prediction;
+
+  return {
+    id: item.image_id,
+    groundTruth,
+    prediction,
+    hasLabel,
+    confidence: item.confidence,
+    anomalyScore: item.anomaly_score,
+    inferenceTime: Number(item.inference_ms ?? 0).toFixed(1),
+    timestamp: new Date(item.timestamp).getTime(),
+    isCorrect: groundTruth === prediction,
+  };
+}
+
+/**
+ * FastAPI에서 검사 이력과 통계를 주기적으로 가져온다.
+ * @param {number} pollMs 폴링 간격(ms). 기본 1초.
+ * @param {number} limit  가져올 최근 이력 개수. 최대 500.
+ */
+export function useInspectionData(pollMs = 1000, limit = 300) {
+  const [products, setProducts] = useState([]);
+  const [statistics, setStatistics] = useState(null);
+  const [connected, setConnected] = useState(false);
+  const [error, setError] = useState(null);
+  const [paused, setPaused] = useState(false);
+
+  // 새 데이터가 없으면 리렌더를 건너뛰기 위해 마지막 상태를 기억한다.
+  const signatureRef = useRef("");
+
+  const fetchOnce = useCallback(async () => {
+    try {
+      const [historyRes, statsRes] = await Promise.all([
+        fetch(`${API_BASE}/api/history?limit=${limit}`),
+        fetch(`${API_BASE}/api/statistics`),
+      ]);
+
+      if (!historyRes.ok || !statsRes.ok) {
+        throw new Error(`HTTP ${historyRes.status}/${statsRes.status}`);
+      }
+
+      const history = await historyRes.json();
+      const stats = await statsRes.json();
+
+      const signature = `${history.length}:${
+        history.length ? history[history.length - 1].image_id : ""
+      }`;
+
+      if (signature !== signatureRef.current) {
+        signatureRef.current = signature;
+        // 서버는 오래된 순으로 주므로 최신이 위에 오도록 뒤집는다.
+        setProducts(history.map(normalize).reverse());
+      }
+
+      setStatistics(stats);
+      setConnected(true);
+      setError(null);
+    } catch (e) {
+      setConnected(false);
+      setError(e.message);
+    }
+  }, [limit]);
+
+  useEffect(() => {
+    if (paused) return undefined;
+
+    // 이펙트 본문에서 setState가 동기 호출되지 않도록 첫 조회도 타이머로 넘긴다.
+    // (react-hooks/set-state-in-effect 규칙 준수)
+    let cancelled = false;
+    const run = () => {
+      if (!cancelled) fetchOnce();
+    };
+
+    const initial = setTimeout(run, 0);
+    const timer = setInterval(run, pollMs);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(initial);
+      clearInterval(timer);
+    };
+  }, [fetchOnce, pollMs, paused]);
+
+  /** 서버 누적 이력을 비운다. */
+  const resetHistory = useCallback(async () => {
+    try {
+      await fetch(`${API_BASE}/api/reset`, { method: "POST" });
+      signatureRef.current = "";
+      setProducts([]);
+      await fetchOnce();
+    } catch (e) {
+      setError(e.message);
+    }
+  }, [fetchOnce]);
+
+  return {
+    products, // 최신순 정규화된 검사 이력
+    statistics, // 서버가 계산한 집계 및 지표
+    connected, // 서버 연결 상태
+    error,
+    paused,
+    setPaused,
+    resetHistory,
+    apiBase: API_BASE,
+    refresh: fetchOnce,
+  };
+}

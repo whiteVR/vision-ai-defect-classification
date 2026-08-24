@@ -1,0 +1,5 @@
+    "patchcore": (12.1, 0.2),
+    "efficientnet_b0": (18.0, 1.6),
+    "resnet50": (13.3, 0.3),
+    "cascade_efficientnet_b0": (26.7, 1.3),
+    "cascade_resnet50": (22.9, 0.3),

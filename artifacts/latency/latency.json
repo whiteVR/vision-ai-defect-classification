@@ -1,0 +1,66 @@
+{
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 3070",
+  "torch_version": "2.12.1+cu130",
+  "batch_size": 1,
+  "pretrained": true,
+  "warmup": 30,
+  "repeats": 200,
+  "patchcore_input_size": 256,
+  "classifier_input_size": 224,
+  "memory_bank_size": 2252,
+  "stages": {
+    "patchcore": {
+      "count": 200,
+      "mean": 12.113,
+      "std": 0.155,
+      "median": 12.063,
+      "p95": 12.393,
+      "p99": 12.481,
+      "min": 11.892,
+      "max": 12.757
+    },
+    "efficientnet_b0": {
+      "count": 200,
+      "mean": 18.02,
+      "std": 1.605,
+      "median": 17.818,
+      "p95": 18.728,
+      "p99": 25.839,
+      "min": 16.793,
+      "max": 29.547
+    },
+    "resnet50": {
+      "count": 200,
+      "mean": 13.309,
+      "std": 0.29,
+      "median": 13.328,
+      "p95": 13.785,
+      "p99": 14.043,
+      "min": 12.76,
+      "max": 14.349
+    }
+  },
+  "cascade": {
+    "cascade_efficientnet_b0": {
+      "stage1": "patchcore",
+      "stage2": "efficientnet_b0",
+      "good_path_ms": 12.113,
+      "defect_path_ms": 30.133,
+      "weighted_mean": 26.686,
+      "weighted_std": 1.307,
+      "p95": 31.121,
+      "defect_rate": 0.8087
+    },
+    "cascade_resnet50": {
+      "stage1": "patchcore",
+      "stage2": "resnet50",
+      "good_path_ms": 12.113,
+      "defect_path_ms": 25.422,
+      "weighted_mean": 22.876,
+      "weighted_std": 0.281,
+      "p95": 26.178,
+      "defect_rate": 0.8087
+    }
+  }
+}
