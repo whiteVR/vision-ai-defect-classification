@@ -1,0 +1,22 @@
+# Render Blueprint — FastAPI Mock 추론 API 배포 정의
+# Render 대시보드: New → Blueprint → 이 저장소 선택 → Apply
+#
+# 주의: history 가 모듈 전역 리스트이므로 워커는 반드시 1개다.
+#       수평 확장(인스턴스 다중화)도 하지 않는다.
+
+services:
+  - type: web
+    name: vision-ai-defect-api
+    runtime: python
+    plan: free
+    # 저장소 루트가 vision-ai-defect-classification/ 이므로 rootDir 는 지정하지 않는다.
+    # (main.py 가 `from backend.app...` 로 임포트하므로 루트에서 실행해야 한다.)
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      # 대시보드 배포 후 Vercel 도메인으로 좁힌다. 미설정이면 모든 출처 허용(*).
+      - key: ALLOWED_ORIGINS
+        sync: false

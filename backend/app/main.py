@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from time import monotonic
 
@@ -16,14 +17,32 @@ from backend.app.schemas import (
 )
 
 
+def _allowed_origins() -> list[str]:
+    """CORS 허용 출처. 배포 시 ALLOWED_ORIGINS 환경변수로 좁힌다.
+
+    미설정이거나 "*" 이면 모든 출처를 허용한다(로컬 개발 기본값).
+    여러 개는 콤마로 구분한다. 예: "https://foo.vercel.app,https://bar.vercel.app"
+    """
+    raw = os.environ.get("ALLOWED_ORIGINS", "*").strip()
+    if not raw or raw == "*":
+        return ["*"]
+    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+
 app = FastAPI(title="Vision AI Defect Classification API")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_allowed_origins(),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/")
+def root() -> dict[str, str]:
+    """루트 확인 및 업타임 핑 용도. 서비스가 살아 있으면 200을 반환한다."""
+    return {"status": "ok", "service": "vision-ai-defect-classification"}
 
 # 5클래스 지표의 클래스 순서. 혼동행렬의 행/열 순서와 동일하다.
 CLASSES: tuple[str, ...] = ("good", "bent", "color", "flip", "scratch")

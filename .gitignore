@@ -41,3 +41,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# 런타임 상태 (배포 시 서버가 기본 모델로 시작하도록 커밋하지 않는다)
+backend/app/.active_model

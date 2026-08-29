@@ -29,7 +29,7 @@ MVTec AD의 Metal Nut 이미지 데이터를 사용하여 AI 모델을 학습·�
 프로젝트 기본 경로는 다음과 같다.
 
 ```text
-G:\Codex\vision-ai-defect-classification
+H:\UnityProject2026\vision-ai-defect-classification
 ```
 
 ---
@@ -504,7 +504,7 @@ PLC의 주요 역할은 다음과 같다.
 기존 React 대시보드가 다음 위치에 존재한다.
 
 ```text
-frontend/Dashboard_Sim
+dashboard
 ```
 
 기존 대시보드는 삭제하거나 새 프로젝트로 덮어쓰지 않는다.
@@ -512,10 +512,10 @@ frontend/Dashboard_Sim
 작업 전에 다음 파일을 확인한다.
 
 ```text
-frontend/Dashboard_Sim/package.json
-frontend/Dashboard_Sim/src/
-frontend/Dashboard_Sim/public/
-frontend/Dashboard_Sim/vite.config.*
+dashboard/package.json
+dashboard/src/
+dashboard/public/
+dashboard/vite.config.*
 ```
 
 현재 `npm run dev` 실행 시 다음 오류가 발생한 상태이다.
@@ -527,7 +527,7 @@ npm error Missing script: "dev"
 따라서 다음 명령으로 실제 실행 스크립트를 먼저 확인해야 한다.
 
 ```powershell
-cd G:\Codex\vision-ai-defect-classification\frontend\Dashboard_Sim
+cd H:\UnityProject2026\vision-ai-defect-classification\dashboard
 npm run
 Get-Content .\package.json
 ```
@@ -899,7 +899,7 @@ API 응답 구조를 변경할 경우 다음을 함께 수정한다.
 기존 대시보드 위치:
 
 ```text
-G:\Codex\vision-ai-defect-classification\frontend\Dashboard_Sim
+H:\UnityProject2026\vision-ai-defect-classification\dashboard
 ```
 
 발생한 오류:

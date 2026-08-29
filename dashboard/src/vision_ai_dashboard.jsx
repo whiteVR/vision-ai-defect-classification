@@ -21,9 +21,9 @@ function Gauge({ value, label, unit = "%", target, size = 110 }) {
       <svg width={size} height={size / 2 + 20} viewBox={`0 0 ${size} ${size / 2 + 20}`}>
         <path d={`M 8,${size / 2 + 8} A ${r},${r} 0 0 1 ${size - 8},${size / 2 + 8}`} fill="none" stroke="#1e293b" strokeWidth="8" strokeLinecap="round" />
         <path d={`M 8,${size / 2 + 8} A ${r},${r} 0 0 1 ${size - 8},${size / 2 + 8}`} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} style={{ transition: "stroke-dasharray 0.8s ease" }} />
-        <text x={size / 2} y={size / 2 + 4} textAnchor="middle" fill="#f1f5f9" fontSize="18" fontWeight="700">{typeof value === "number" ? value.toFixed(1) : value}{unit}</text>
+        <text x={size / 2} y={size / 2 + 4} textAnchor="middle" fill="#f8fafc" fontSize="19" fontWeight="700" fontFamily="'JetBrains Mono','SF Mono',monospace">{typeof value === "number" ? value.toFixed(1) : value}{unit}</text>
       </svg>
-      <span style={{ fontSize: 11, color: "#94a3b8", marginTop: -4 }}>{label}</span>
+      <span style={{ fontSize: 12, color: "#b8c2d6", marginTop: -4 }}>{label}</span>
     </div>
   );
 }
@@ -33,11 +33,11 @@ function StatCard({ label, value, sub, color = "#22c55e", icon }) {
   return (
     <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: "14px 16px", flex: 1, minWidth: 140 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ color: "#64748b", fontSize: 11, fontWeight: 600, textTransform: "uppercase", letterSpacing: 1 }}>{label}</span>
+        <span style={{ color: "#b8c2d6", fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>{label}</span>
         <span style={{ fontSize: 14 }}>{icon}</span>
       </div>
-      <div style={{ fontSize: 28, fontWeight: 800, color, marginTop: 6, fontVariantNumeric: "tabular-nums" }}>{value}</div>
-      {sub && <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>{sub}</div>}
+      <div style={{ fontSize: 28, fontWeight: 800, color, marginTop: 6, fontVariantNumeric: "tabular-nums", fontFamily: "'JetBrains Mono','SF Mono',monospace" }}>{value}</div>
+      {sub && <div style={{ fontSize: 12, color: "#b8c2d6", marginTop: 2 }}>{sub}</div>}
     </div>
   );
 }
@@ -68,7 +68,7 @@ function DefectHeatmap({ defects }) {
       {grid.flat().map((v, i) => {
         const intensity = v / max;
         const bg = intensity === 0 ? "#0f172a" : `rgba(239, 68, 68, ${0.15 + intensity * 0.85})`;
-        return <div key={i} style={{ aspectRatio: "1", background: bg, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: intensity > 0.4 ? "#fff" : "#475569", fontWeight: 600 }}>{v > 0 ? v : ""}</div>;
+        return <div key={i} style={{ aspectRatio: "1", background: bg, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, color: intensity > 0.4 ? "#fff" : "#8b98ad", fontWeight: 600 }}>{v > 0 ? v : ""}</div>;
       })}
     </div>
   );
@@ -157,14 +157,14 @@ export default function Dashboard() {
   const latestProduct = products[0];
 
   return (
-    <div style={{ background: "#020617", color: "#e2e8f0", minHeight: "100vh", fontFamily: "'JetBrains Mono', 'SF Mono', 'Fira Code', monospace" }}>
+    <div style={{ background: "#020617", color: "#e8edf5", minHeight: "100vh", fontFamily: "'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}>
       {/* Header */}
       <div style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)", borderBottom: "1px solid #1e3a5f", padding: "12px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{ width: 10, height: 10, borderRadius: "50%", background: connected ? "#22c55e" : "#ef4444", boxShadow: connected ? "0 0 8px #22c55e" : "0 0 8px #ef4444", animation: connected ? "pulse 2s infinite" : "none" }} />
           <div>
             <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: 1, color: "#f1f5f9" }}>VISION AI DEFECT INSPECTOR</div>
-            <div style={{ fontSize: 10, color: "#64748b", letterSpacing: 0.5 }}>비전 AI 기반 불량품 자동 분류 시스템 · Unity 6 연동</div>
+            <div style={{ fontSize: 11.5, color: "#a9b4c7", letterSpacing: 0.5 }}>비전 AI 기반 불량품 자동 분류 시스템 · Unity 6 연동</div>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
@@ -175,16 +175,16 @@ export default function Dashboard() {
             switching={modelSwitching}
             error={modelError}
           />
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11 }}>
-            <span style={{ color: "#94a3b8" }}>추론 서버</span>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
+            <span style={{ color: "#b8c2d6" }}>추론 서버</span>
             <span style={{ color: connected ? "#22c55e" : "#ef4444", fontWeight: 700 }}>
               {connected ? "CONNECTED" : "OFFLINE"}
             </span>
           </div>
-          <div style={{ fontSize: 11, color: "#94a3b8" }}>
-            처리량 <span style={{ color: "#3b82f6", fontWeight: 700 }}>{ppm} PPM</span>
+          <div style={{ fontSize: 12.5, color: "#b8c2d6" }}>
+            처리량 <span style={{ color: "#3b82f6", fontWeight: 700, fontFamily: "'JetBrains Mono','SF Mono',monospace" }}>{ppm} PPM</span>
           </div>
-          <button onClick={resetHistory} style={{ background: "#334155", color: "#e2e8f0", border: "none", borderRadius: 6, padding: "5px 14px", fontSize: 11, fontWeight: 700, cursor: "pointer", letterSpacing: 0.5 }}>
+          <button onClick={resetHistory} style={{ background: "#334155", color: "#f1f5f9", border: "none", borderRadius: 6, padding: "5px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", letterSpacing: 0.5 }}>
             ⟲ RESET
           </button>
         </div>
@@ -204,7 +204,7 @@ export default function Dashboard() {
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           {/* Gauges */}
           <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: 16, flex: "1 1 320px", minWidth: 280 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: 1, marginBottom: 12 }}>시스템 성능 지표</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#a9b4c7", textTransform: "uppercase", letterSpacing: 1, marginBottom: 12 }}>시스템 성능 지표</div>
             <div style={{ display: "flex", justifyContent: "space-around", flexWrap: "wrap", gap: 8 }}>
               <Gauge value={accuracy} label="Accuracy" target={98} />
               <Gauge value={precision} label="Precision" target={97} />
@@ -215,7 +215,7 @@ export default function Dashboard() {
 
           {/* Latest Inspection */}
           <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: 16, flex: "1 1 260px", minWidth: 220 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: 1, marginBottom: 12 }}>실시간 검사 결과</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#a9b4c7", textTransform: "uppercase", letterSpacing: 1, marginBottom: 12 }}>실시간 검사 결과</div>
             {latestProduct ? (
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
@@ -226,25 +226,25 @@ export default function Dashboard() {
                     <div style={{ fontSize: 13, fontWeight: 700, color: DEFECT_COLORS[latestProduct.prediction] }}>
                       {STATUS_LABELS[latestProduct.prediction]}
                     </div>
-                    <div style={{ fontSize: 10, color: "#64748b" }}>{latestProduct.id}</div>
-                    <div style={{ fontSize: 10, color: "#64748b" }}>신뢰도: {(latestProduct.confidence * 100).toFixed(1)}%</div>
-                    <div style={{ fontSize: 10, color: "#64748b" }}>추론: {latestProduct.inferenceTime}ms</div>
+                    <div style={{ fontSize: 12, color: "#b8c2d6" }}>{latestProduct.id}</div>
+                    <div style={{ fontSize: 12, color: "#b8c2d6" }}>신뢰도: {(latestProduct.confidence * 100).toFixed(1)}%</div>
+                    <div style={{ fontSize: 12, color: "#b8c2d6" }}>추론: {latestProduct.inferenceTime}ms</div>
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                   {["Good", ...DEFECT_TYPES].map(t => (
-                    <span key={t} style={{ fontSize: 9, padding: "2px 6px", borderRadius: 4, background: latestProduct.prediction === t ? DEFECT_COLORS[t] + "30" : "#1e293b", color: latestProduct.prediction === t ? DEFECT_COLORS[t] : "#475569", border: `1px solid ${latestProduct.prediction === t ? DEFECT_COLORS[t] : "transparent"}` }}>
+                    <span key={t} style={{ fontSize: 10.5, padding: "2px 6px", borderRadius: 4, background: latestProduct.prediction === t ? DEFECT_COLORS[t] + "30" : "#1e293b", color: latestProduct.prediction === t ? DEFECT_COLORS[t] : "#8b98ad", border: `1px solid ${latestProduct.prediction === t ? DEFECT_COLORS[t] : "transparent"}` }}>
                       {STATUS_LABELS[t]}
                     </span>
                   ))}
                 </div>
               </div>
-            ) : <div style={{ color: "#475569", fontSize: 12 }}>{connected ? "Unity 검사 대기 중..." : "추론 서버에 연결할 수 없습니다"}</div>}
+            ) : <div style={{ color: "#8b98ad", fontSize: 12.5 }}>{connected ? "Unity 검사 대기 중..." : "추론 서버에 연결할 수 없습니다"}</div>}
           </div>
 
           {/* Pie Chart */}
           <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: 16, flex: "1 1 260px", minWidth: 220 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>양품/불량 비율</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#a9b4c7", textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 }}>양품/불량 비율</div>
             <ResponsiveContainer width="100%" height={160}>
               <PieChart>
                 <Pie data={pieData} cx="50%" cy="50%" innerRadius={35} outerRadius={60} dataKey="value" strokeWidth={0}>
@@ -255,9 +255,9 @@ export default function Dashboard() {
             </ResponsiveContainer>
             <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
               {pieData.map((d, i) => (
-                <span key={i} style={{ fontSize: 9, display: "flex", alignItems: "center", gap: 3 }}>
+                <span key={i} style={{ fontSize: 10.5, display: "flex", alignItems: "center", gap: 3 }}>
                   <span style={{ width: 8, height: 8, borderRadius: 2, background: d.color, display: "inline-block" }} />
-                  <span style={{ color: "#94a3b8" }}>{d.name} {d.value}</span>
+                  <span style={{ color: "#b8c2d6" }}>{d.name} {d.value}</span>
                 </span>
               ))}
             </div>
@@ -268,7 +268,7 @@ export default function Dashboard() {
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           {/* Defect Rate Trend */}
           <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: 16, flex: "1 1 400px", minWidth: 340 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>불량률 추이 (실시간)</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#a9b4c7", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>불량률 추이 (실시간)</div>
             <ResponsiveContainer width="100%" height={180}>
               <AreaChart data={trendData}>
                 <defs>
@@ -278,8 +278,8 @@ export default function Dashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="t" tick={{ fill: "#475569", fontSize: 10 }} axisLine={{ stroke: "#1e293b" }} />
-                <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fill: "#475569", fontSize: 10 }} axisLine={{ stroke: "#1e293b" }} unit="%" />
+                <XAxis dataKey="t" tick={{ fill: "#a9b4c7", fontSize: 11 }} axisLine={{ stroke: "#1e293b" }} />
+                <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={{ fill: "#a9b4c7", fontSize: 11 }} axisLine={{ stroke: "#1e293b" }} unit="%" />
                 <Tooltip contentStyle={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 6, fontSize: 11, color: "#e2e8f0" }} />
                 <Area type="monotone" dataKey="defectRate" stroke="#ef4444" fill="url(#gRed)" strokeWidth={2} name="불량률" dot={false} />
               </AreaChart>
@@ -288,7 +288,7 @@ export default function Dashboard() {
 
           {/* Accuracy Trend */}
           <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: 16, flex: "1 1 400px", minWidth: 340 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>정확도 추이 (실시간)</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#a9b4c7", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>정확도 추이 (실시간)</div>
             <ResponsiveContainer width="100%" height={180}>
               <AreaChart data={trendData}>
                 <defs>
@@ -298,8 +298,8 @@ export default function Dashboard() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="t" tick={{ fill: "#475569", fontSize: 10 }} axisLine={{ stroke: "#1e293b" }} />
-                <YAxis domain={[(dataMin) => Math.max(0, Math.floor(dataMin / 10) * 10), 100]} tickFormatter={(v) => Math.round(v)} tick={{ fill: "#475569", fontSize: 10 }} axisLine={{ stroke: "#1e293b" }} unit="%" />
+                <XAxis dataKey="t" tick={{ fill: "#a9b4c7", fontSize: 11 }} axisLine={{ stroke: "#1e293b" }} />
+                <YAxis domain={[(dataMin) => Math.max(0, Math.floor(dataMin / 10) * 10), 100]} tickFormatter={(v) => Math.round(v)} tick={{ fill: "#a9b4c7", fontSize: 11 }} axisLine={{ stroke: "#1e293b" }} unit="%" />
                 <Tooltip contentStyle={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 6, fontSize: 11, color: "#e2e8f0" }} />
                 <Area type="monotone" dataKey="accuracy" stroke="#22c55e" fill="url(#gGreen)" strokeWidth={2} name="정확도" dot={false} />
               </AreaChart>
@@ -311,12 +311,12 @@ export default function Dashboard() {
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           {/* Defect Type Bar */}
           <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: 16, flex: "1 1 320px", minWidth: 280 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>불량 유형별 분포</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#a9b4c7", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>불량 유형별 분포</div>
             <ResponsiveContainer width="100%" height={180}>
               <BarChart data={defectByType} barSize={32}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="name" tick={{ fill: "#94a3b8", fontSize: 10 }} axisLine={{ stroke: "#1e293b" }} />
-                <YAxis allowDecimals={false} tick={{ fill: "#475569", fontSize: 10 }} axisLine={{ stroke: "#1e293b" }} />
+                <XAxis dataKey="name" tick={{ fill: "#b8c2d6", fontSize: 11 }} axisLine={{ stroke: "#1e293b" }} />
+                <YAxis allowDecimals={false} tick={{ fill: "#a9b4c7", fontSize: 11 }} axisLine={{ stroke: "#1e293b" }} />
                 <Tooltip contentStyle={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 6, fontSize: 11, color: "#e2e8f0" }} />
                 <Bar dataKey="value" name="건수" radius={[4, 4, 0, 0]}>
                   {defectByType.map((d, i) => <Cell key={i} fill={d.color} />)}
@@ -327,20 +327,20 @@ export default function Dashboard() {
 
           {/* Heatmap */}
           <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: 16, flex: "0 1 220px", minWidth: 180 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>결함 위치 히트맵</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#a9b4c7", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>결함 위치 히트맵</div>
             <DefectHeatmap defects={defects} />
-            <div style={{ fontSize: 9, color: "#475569", textAlign: "center", marginTop: 6 }}>제품 표면 5×5 영역</div>
+            <div style={{ fontSize: 10.5, color: "#8b98ad", textAlign: "center", marginTop: 6 }}>제품 표면 5×5 영역</div>
           </div>
 
           {/* Recent Log */}
           <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: 16, flex: "1 1 360px", minWidth: 300 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>검사 이력</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#a9b4c7", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>검사 이력</div>
             <div style={{ maxHeight: 200, overflowY: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10 }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11.5 }}>
                 <thead>
                   <tr style={{ borderBottom: "1px solid #1e293b" }}>
                     {["ID", "판정", "실제", "신뢰도", "추론", "결과"].map(h => (
-                      <th key={h} style={{ padding: "4px 6px", textAlign: "left", color: "#64748b", fontWeight: 600 }}>{h}</th>
+                      <th key={h} style={{ padding: "4px 6px", textAlign: "left", color: "#a9b4c7", fontWeight: 700 }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -349,7 +349,7 @@ export default function Dashboard() {
                     <tr key={i} style={{ borderBottom: "1px solid #0f172a", background: i % 2 === 0 ? "transparent" : "#0c1322" }}>
                       <td style={{ padding: "3px 6px", color: "#94a3b8" }}>{p.id}</td>
                       <td style={{ padding: "3px 6px", color: DEFECT_COLORS[p.prediction], fontWeight: 600 }}>{STATUS_LABELS[p.prediction]}</td>
-                      <td style={{ padding: "3px 6px", color: "#64748b" }}>{STATUS_LABELS[p.groundTruth]}</td>
+                      <td style={{ padding: "3px 6px", color: "#b8c2d6" }}>{STATUS_LABELS[p.groundTruth]}</td>
                       <td style={{ padding: "3px 6px", color: "#94a3b8" }}>{(p.confidence * 100).toFixed(1)}%</td>
                       <td style={{ padding: "3px 6px", color: "#94a3b8" }}>{p.inferenceTime}ms</td>
                       <td style={{ padding: "3px 6px" }}>
@@ -364,7 +364,7 @@ export default function Dashboard() {
         </div>
 
         {/* Row 5: System Info Bar */}
-        <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: "10px 16px", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, fontSize: 10, color: "#475569" }}>
+        <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: "10px 16px", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, fontSize: 11.5, color: "#a9b4c7" }}>
           <span>시뮬레이터: <span style={{ color: "#3b82f6" }}>Unity 6</span> · 물리 스텝 20ms</span>
           <span>카메라: 5MP GigE · 30fps · HW Trigger</span>
           <span>AI 모델: <span style={{ color: "#a855f7" }}>{formatModelName(activeModel) || "—"}</span></span>

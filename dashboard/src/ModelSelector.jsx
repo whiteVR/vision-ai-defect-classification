@@ -10,7 +10,7 @@ import { formatModelName } from "./useModels";
 export default function ModelSelector({ models, active, onSelect, switching, error }) {
   if (error) {
     return (
-      <div style={{ fontSize: 11, color: "#ef4444" }} title={error}>
+      <div style={{ fontSize: 12.5, color: "#ef4444" }} title={error}>
         모델 목록 실패
       </div>
     );
@@ -24,11 +24,12 @@ export default function ModelSelector({ models, active, onSelect, switching, err
         onChange={(event) => onSelect(event.target.value)}
         style={{
           background: "#1e293b",
-          color: "#94a3b8",
+          color: "#e2e8f0",
           border: "1px solid #334155",
           borderRadius: 6,
           padding: "4px 8px",
-          fontSize: 11,
+          fontSize: 12.5,
+          fontFamily: "'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, sans-serif",
           cursor: switching ? "wait" : "pointer",
           opacity: switching ? 0.6 : 1,
         }}
@@ -40,7 +41,7 @@ export default function ModelSelector({ models, active, onSelect, switching, err
           </option>
         ))}
       </select>
-      {switching && <span style={{ fontSize: 10, color: "#64748b" }}>교체 중…</span>}
+      {switching && <span style={{ fontSize: 11.5, color: "#a9b4c7" }}>교체 중…</span>}
     </div>
   );
 }

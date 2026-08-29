@@ -13,7 +13,7 @@
 1. `docs/PROJECT_CONTEXT.md`
 2. `docs/reference/`
 3. `data/mvtec_ad/metal_nut/`
-4. `frontend/Dashboard_Sim/package.json`
+4. `dashboard/package.json`
 5. 기존 소스 코드와 Git 변경사항
 
 ## 주요 목표
@@ -48,7 +48,7 @@
 - `data/`: 원본 데이터셋
 - `docs/`: 프로젝트 설명과 참고자료
 - `backend/`: Python 모델 및 FastAPI
-- `frontend/`: React 대시보드
+- `dashboard/`: React 대시보드
 - `models/`: 학습된 모델 파일
 - `outputs/`: 평가 결과, 그래프, 히트맵, 로그
 - `simulator/`: 가상 공장 시뮬레이션
@@ -123,7 +123,7 @@ PatchCore 훈련에는 공식 원칙에 따라 `train/good`만 사용한다.
 
 ## 대시보드 규칙
 
-기존 `frontend/Dashboard_Sim` 코드를 우선 재사용한다.
+기존 `dashboard/` 코드를 우선 재사용한다.
 
 기존 대시보드를 확인하지 않고 새로운 프론트엔드 프로젝트를 만들지 않는다.
 

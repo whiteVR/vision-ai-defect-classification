@@ -21,7 +21,7 @@ Unity ProductGenerator
 Unity 연동과 PLC/액추에이터 흐름을 먼저 검증하기 위한 용도다.
 
 ```powershell
-cd G:\Codex\vision-ai-defect-classification
+cd H:\UnityProject2026\vision-ai-defect-classification
 .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
@@ -37,7 +37,7 @@ http://127.0.0.1:8000/docs
 Unity Hub에서 다음 경로에 3D Core 프로젝트를 만든다.
 
 ```text
-G:\Codex\vision-ai-defect-classification\simulator\UnityFactorySim
+H:\UnityProject2026\vision-ai-defect-classification\simulator\UnityFactorySim
 ```
 
 이미 추가된 스크립트 위치:

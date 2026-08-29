@@ -5,7 +5,7 @@
 권장 Unity 프로젝트 위치:
 
 ```text
-G:\Codex\vision-ai-defect-classification\simulator\UnityFactorySim
+H:\UnityProject2026\vision-ai-defect-classification\simulator\UnityFactorySim
 ```
 
 Unity Hub에서 위 경로에 `3D Core` 템플릿 프로젝트를 만든 뒤, `Assets/Scripts`의 C# 파일을 유지한다.
@@ -15,7 +15,7 @@ Unity Hub에서 위 경로에 `3D Core` 템플릿 프로젝트를 만든 뒤, `A
 1. 백엔드 API 실행
 
 ```powershell
-cd G:\Codex\vision-ai-defect-classification
+cd H:\UnityProject2026\vision-ai-defect-classification
 .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
