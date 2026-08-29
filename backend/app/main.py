@@ -66,9 +66,12 @@ def _save_active_model(model: str) -> None:
         pass  # 쓰기 실패해도 서비스는 계속한다.
 
 
+# 우선순위: 런타임 선택(.active_model 파일) > 배포 기본값(ACTIVE_MODEL 환경변수) > 엔진 기본값.
+# 프리티어는 파일시스템이 휘발성이라 파일이 안 남으므로, 배포 시작 모델은 환경변수로 고정한다.
 engine = MockInferenceEngine()
-if _load_active_model():
-    engine.set_model(_load_active_model())
+_initial_model = _load_active_model() or os.environ.get("ACTIVE_MODEL", "").strip()
+if _initial_model:
+    engine.set_model(_initial_model)
 
 history: list[PredictResponse] = []
 started_at = monotonic()
