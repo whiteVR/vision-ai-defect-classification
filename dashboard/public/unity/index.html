@@ -26,6 +26,17 @@
     <script>
       var canvas = document.querySelector("#unity-canvas");
 
+      // The dashboard requests a PNG through postMessage so this also works
+      // when the Unity page is served from a different origin.
+      window.addEventListener("message", function (event) {
+        if (event.source !== window.parent || event.data?.type !== "request-unity-screenshot") return;
+        try {
+          window.parent.postMessage({ type: "unity-screenshot", image: canvas.toDataURL("image/png") }, "*");
+        } catch (error) {
+          window.parent.postMessage({ type: "unity-screenshot-error", message: String(error) }, "*");
+        }
+      });
+
       // Shows a temporary message banner/ribbon for a few seconds, or
       // a permanent error message on top of the canvas if type=='error'.
       // If type=='warning', a yellow highlight color is used.

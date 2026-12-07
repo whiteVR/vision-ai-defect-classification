@@ -170,14 +170,30 @@ export function useInspectionData(pollMs = 1000, limit = 300) {
   }, []);
 
   const downloadPdf = useCallback(async () => {
-    let unityScreenshot;
-    try {
-      const iframe = document.querySelector('iframe[title="Unity WebGL 시뮬레이션"]');
-      const canvas = iframe?.contentDocument?.querySelector("#unity-canvas");
-      unityScreenshot = canvas?.toDataURL("image/png");
-    } catch {
-      unityScreenshot = undefined;
-    }
+    const iframe = document.querySelector('iframe[title="Unity WebGL 시뮬레이션"]');
+    const unityScreenshot = iframe?.contentWindow
+      ? await new Promise((resolve) => {
+          const timeout = window.setTimeout(() => {
+            window.removeEventListener("message", onMessage);
+            resolve(undefined);
+          }, 2000);
+          const onMessage = (event) => {
+            if (event.source !== iframe.contentWindow) return;
+            if (event.data?.type === "unity-screenshot") {
+              window.clearTimeout(timeout);
+              window.removeEventListener("message", onMessage);
+              resolve(event.data.image);
+            }
+            if (event.data?.type === "unity-screenshot-error") {
+              window.clearTimeout(timeout);
+              window.removeEventListener("message", onMessage);
+              resolve(undefined);
+            }
+          };
+          window.addEventListener("message", onMessage);
+          iframe.contentWindow.postMessage({ type: "request-unity-screenshot" }, "*");
+        })
+      : undefined;
 
     const response = await fetch(`${API_BASE}/api/export.pdf`, {
       method: "POST",
