@@ -141,7 +141,8 @@ export default function Dashboard() {
   }, [products]);
 
   const total = statistics?.total_count ?? local.total;
-  const spawned = statistics?.spawned_count ?? total;
+  // 구버전 Unity 빌드는 스폰 보고 API가 없으므로 완료 검사 수보다 작게 보이지 않게 한다.
+  const spawned = Math.max(statistics?.spawned_count ?? 0, total);
   const incomplete = Math.max(0, spawned - total);
   const defects = products.filter(p => p.groundTruth !== "Good");
   const defectCount = statistics?.defect_count ?? defects.length;

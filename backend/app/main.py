@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from time import monotonic
 
@@ -79,6 +80,14 @@ spawned_count = 0
 started_at = monotonic()
 
 
+def _observe_spawn_from_image_id(image_id: str) -> None:
+    """구버전 Unity 클라이언트의 순번 ID를 스폰 수 하한선으로 사용한다."""
+    global spawned_count
+    match = re.search(r"(?:_|-)(\d+)(?:_|-|$)", image_id or "")
+    if match:
+        spawned_count = max(spawned_count, int(match.group(1)))
+
+
 @app.get("/api/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return HealthResponse(
@@ -104,6 +113,7 @@ async def predict(request: Request) -> PredictResponse:
     result.ground_truth = _normalize_label(payload.ground_truth)
 
     history.append(result)
+    _observe_spawn_from_image_id(result.image_id)
     return result
 
 
