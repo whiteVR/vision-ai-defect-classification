@@ -46,7 +46,6 @@ export default function UnityPanel() {
         style={{
           width: "100%",
           aspectRatio: "16 / 9",
-          minHeight: 320,
           background: "#020617",
         }}
       >

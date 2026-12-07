@@ -191,20 +191,20 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div style={{ padding: "16px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
-        <UnityPanel />
-
-        {/* Row 1: Stats */}
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+      <div className="dashboard-shell">
+        <div className="dashboard-layout">
+          <div className="dashboard-main">
+            {/* Row 1: Stats */}
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <StatCard label="총 검사" value={total.toLocaleString()} sub={`${ppm} PPM`} color="#3b82f6" icon="📊" />
           <StatCard label="양품" value={goodCount.toLocaleString()} sub={`${total > 0 ? ((goodCount / total) * 100).toFixed(1) : 0}%`} color="#22c55e" icon="✅" />
           <StatCard label="불량" value={defectCount.toLocaleString()} sub={`${total > 0 ? ((defectCount / total) * 100).toFixed(1) : 0}%`} color="#ef4444" icon="⚠️" />
           <StatCard label="평균 추론" value={`${avgInference.toFixed(1)}ms`} sub={`모델: ${formatModelName(activeModel)}`} color="#a855f7" icon="⚡" />
           <StatCard label="미검출(FN)" value={fn} sub={fn > 0 ? "주의 필요" : "양호"} color={fn > 0 ? "#ef4444" : "#22c55e"} icon="🔍" />
-        </div>
+            </div>
 
         {/* Row 2: Gauges + Latest Inspection + Pie */}
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           {/* Gauges */}
           <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: 16, flex: "1 1 320px", minWidth: 280 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "#a9b4c7", textTransform: "uppercase", letterSpacing: 1, marginBottom: 12 }}>시스템 성능 지표</div>
@@ -265,10 +265,10 @@ export default function Dashboard() {
               ))}
             </div>
           </div>
-        </div>
+            </div>
 
         {/* Row 3: Trend Charts */}
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           {/* Defect Rate Trend */}
           <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: 16, flex: "1 1 400px", minWidth: 340 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "#a9b4c7", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>불량률 추이 (실시간)</div>
@@ -308,10 +308,10 @@ export default function Dashboard() {
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
+            </div>
 
         {/* Row 4: Bar Chart + Heatmap + Recent Log */}
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           {/* Defect Type Bar */}
           <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: 16, flex: "1 1 320px", minWidth: 280 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "#a9b4c7", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>불량 유형별 분포</div>
@@ -364,16 +364,22 @@ export default function Dashboard() {
               </table>
             </div>
           </div>
-        </div>
+            </div>
 
         {/* Row 5: System Info Bar */}
-        <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: "10px 16px", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, fontSize: 11.5, color: "#a9b4c7" }}>
+            <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: "10px 16px", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, fontSize: 11.5, color: "#a9b4c7" }}>
           <span>시뮬레이터: <span style={{ color: "#3b82f6" }}>Unity 6</span> · 물리 스텝 20ms</span>
           <span>카메라: 5MP GigE · 30fps · HW Trigger</span>
           <span>AI 모델: <span style={{ color: "#a855f7" }}>{formatModelName(activeModel) || "—"}</span></span>
           <span>PLC: Modbus TCP · 10ms cycle</span>
           <span>액추에이터: 공압 50ms</span>
           <span>총 지연: <span style={{ color: avgInference < 100 ? "#22c55e" : "#ef4444" }}>{(50 + 10 + avgInference + 20).toFixed(0)}ms</span> / 200ms</span>
+            </div>
+          </div>
+
+          <aside className="unity-column">
+            <UnityPanel />
+          </aside>
         </div>
       </div>
 
