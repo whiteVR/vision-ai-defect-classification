@@ -27,7 +27,7 @@ from backend.app.schemas import PredictResponse, StatisticsResponse
 
 def _font_name() -> str:
     configured = os.getenv("INSPECTOR_REPORT_FONT")
-    candidates = ([Path(configured)] if configured else []) + [Path("C:/Windows/Fonts/malgun.ttf"), Path("/usr/share/fonts/truetype/nanum/NanumGothic.ttf"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")]
+    candidates = ([Path(configured)] if configured else []) + [Path(__file__).resolve().parent / "fonts" / "NotoSansKR-subset.ttf", Path("C:/Windows/Fonts/malgun.ttf"), Path("/usr/share/fonts/truetype/nanum/NanumGothic.ttf"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")]
     for path in candidates:
         if path.exists():
             name = "InspectorReportFont"
