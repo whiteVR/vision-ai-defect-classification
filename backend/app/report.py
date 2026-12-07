@@ -25,12 +25,14 @@ from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, S
 from backend.app.schemas import PredictResponse, StatisticsResponse
 
 
-def _font_name() -> str:
+def _font_name(bold: bool = False) -> str:
     configured = os.getenv("INSPECTOR_REPORT_FONT")
-    candidates = ([Path(configured)] if configured else []) + [Path(__file__).resolve().parent / "fonts" / "NotoSansKR-subset.ttf", Path("C:/Windows/Fonts/malgun.ttf"), Path("/usr/share/fonts/truetype/nanum/NanumGothic.ttf"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")]
+    bundled = Path(__file__).resolve().parent / "fonts" / ("NotoSansKR-subset-bold.ttf" if bold else "NotoSansKR-subset.ttf")
+    system = Path("C:/Windows/Fonts/malgunbd.ttf" if bold else "C:/Windows/Fonts/malgun.ttf")
+    candidates = ([Path(configured)] if configured else []) + [bundled, system, Path("/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf" if bold else "/usr/share/fonts/truetype/nanum/NanumGothic.ttf"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")]
     for path in candidates:
         if path.exists():
-            name = "InspectorReportFont"
+            name = "InspectorReportFontBold" if bold else "InspectorReportFont"
             if name not in pdfmetrics.getRegisteredFontNames():
                 pdfmetrics.registerFont(TTFont(name, str(path)))
             return name
@@ -39,18 +41,19 @@ def _font_name() -> str:
 
 def build_inspector_report(statistics: StatisticsResponse, history: list[PredictResponse], session_id: str, model_name: str, unity_screenshot: str | None = None) -> tuple[bytes, str]:
     font = _font_name()
+    bold_font = _font_name(True)
     generated = datetime.now(ZoneInfo("Asia/Seoul"))
     filename = f"Inspector Report-{generated.strftime('%Y-%m-%d-%Hh-%Mm-%Ss')}.pdf"
     buffer = BytesIO()
     document = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=12 * mm, leftMargin=12 * mm, topMargin=12 * mm, bottomMargin=14 * mm, title="Inspector Report", author="Vision AI Defect Inspector")
     styles = getSampleStyleSheet()
-    title = ParagraphStyle("ReportTitle", parent=styles["Title"], fontName=font, fontSize=19, leading=23, alignment=TA_CENTER, textColor=colors.HexColor("#0f172a"), spaceAfter=2 * mm)
-    heading = ParagraphStyle("ReportHeading", parent=styles["Heading2"], fontName=font, fontSize=12, leading=15, textColor=colors.HexColor("#0f172a"), spaceBefore=3 * mm, spaceAfter=2 * mm)
-    body = ParagraphStyle("ReportBody", parent=styles["BodyText"], fontName=font, fontSize=8.2, leading=10.5, textColor=colors.HexColor("#334155"))
-    small = ParagraphStyle("ReportSmall", parent=body, fontSize=6.6, leading=8.4)
+    title = ParagraphStyle("ReportTitle", parent=styles["Title"], fontName="Helvetica-Bold", fontSize=22, leading=26, alignment=TA_CENTER, textColor=colors.HexColor("#0f172a"), spaceAfter=2 * mm)
+    heading = ParagraphStyle("ReportHeading", parent=styles["Heading2"], fontName=bold_font, fontSize=15, leading=18, textColor=colors.HexColor("#0f172a"), spaceBefore=4 * mm, spaceAfter=3 * mm)
+    body = ParagraphStyle("ReportBody", parent=styles["BodyText"], fontName=font, fontSize=10, leading=13, textColor=colors.HexColor("#1e293b"))
+    small = ParagraphStyle("ReportSmall", parent=body, fontSize=8.2, leading=10.5)
     paragraph = lambda value, style=body: Paragraph(escape(str(value)), style)
 
-    story = [paragraph("VISION AI DEFECT INSPECTOR", title), paragraph("검사 보고서", ParagraphStyle("Subtitle", parent=body, fontName=font, fontSize=10, alignment=TA_CENTER, textColor=colors.HexColor("#475569"))), paragraph(f"생성 시각: {generated.strftime('%Y-%m-%d %H:%M:%S')} (Asia/Seoul) | 세션: {session_id} | 모델: {model_name}", small), Spacer(1, 3 * mm)]
+    story = [paragraph("VISION AI DEFECT INSPECTOR", title), paragraph("검사 보고서", ParagraphStyle("Subtitle", parent=body, fontName=bold_font, fontSize=12, alignment=TA_CENTER, textColor=colors.HexColor("#475569"))), paragraph(f"생성 시각: {generated.strftime('%Y-%m-%d %H:%M:%S')} (Asia/Seoul) | 세션: {session_id} | 모델: {model_name}", small), Spacer(1, 3 * mm)]
     if unity_screenshot:
         image = _unity_image(unity_screenshot)
         if image:
@@ -58,7 +61,7 @@ def build_inspector_report(statistics: StatisticsResponse, history: list[Predict
 
     story.extend([paragraph("현재 검사 요약", heading), _summary_table(statistics, model_name, font), Spacer(1, 2 * mm)])
 
-    story.extend([paragraph("1. 시스템 성능 지표", heading), _performance_panel(statistics, font), paragraph("2. 양품/불량 비율", heading), _pie_chart(history), paragraph("3. 불량률 추이 (실시간) 및 정확도 추이 (실시간)", heading), _trend_chart(history), PageBreak(), paragraph("4. 불량 유형 분포", heading), _defect_bar_chart(history), paragraph("5. 결함 위치 히트맵", heading), _heatmap(history), paragraph("6. 검사 이력", heading), _history_table(history, paragraph, small), Spacer(1, 3 * mm), paragraph("이 보고서는 다운로드 시점의 대시보드 데이터와 시각화 결과를 포함합니다.", small)])
+    story.extend([paragraph("1. 시스템 성능 지표", heading), _performance_panel(statistics, font), paragraph("2. 양품/불량 비율", heading), _pie_chart(history, font), paragraph("3. 불량률 추이 (실시간) 및 정확도 추이 (실시간)", heading), _trend_chart(history, font), PageBreak(), paragraph("4. 불량 유형 분포", heading), _defect_bar_chart(history, font), paragraph("5. 결함 위치 히트맵", heading), _heatmap(history, font), paragraph("6. 검사 이력", heading), _history_table(history, paragraph, small), Spacer(1, 3 * mm), paragraph("이 보고서는 다운로드 시점의 대시보드 데이터와 시각화 결과를 포함합니다.", small)])
     document.build(story, onFirstPage=_footer, onLaterPages=_footer)
     return buffer.getvalue(), filename
 
@@ -101,7 +104,7 @@ def _performance_panel(stats: StatisticsResponse, font: str) -> Drawing:
     return drawing
 
 
-def _pie_chart(history: list[PredictResponse]) -> Drawing:
+def _pie_chart(history: list[PredictResponse], font: str) -> Drawing:
     counts = {"양품": 0, "휘어짐": 0, "색상이상": 0, "뒤집힘": 0, "스크래치": 0}
     for item in history:
         label = "양품" if item.prediction == "good" else {"bent": "휘어짐", "color": "색상이상", "flip": "뒤집힘", "scratch": "스크래치"}.get(item.defect_type.lower(), item.defect_type)
@@ -111,36 +114,37 @@ def _pie_chart(history: list[PredictResponse]) -> Drawing:
     values = [counts[label] for label in labels] if labels != ["데이터 없음"] else [1]
     drawing = Drawing(180 * mm, 72 * mm)
     pie = Pie(); pie.x = 18 * mm; pie.y = 5 * mm; pie.width = 55 * mm; pie.height = 55 * mm; pie.data = values
-    pie.labels = [f"{label} {counts.get(label, 0)}" for label in labels]; pie.slices.strokeWidth = 0.5
+    pie.labels = [f"{label} {counts.get(label, 0)}" for label in labels]; pie.slices.strokeWidth = 0.5; pie.slices.fontName = font; pie.slices.fontSize = 9
     for index in range(len(values)):
         pie.slices[index].fillColor = colors.HexColor(["#22c55e", "#f97316", "#a855f7", "#3b82f6", "#ef4444"][index % 5])
     drawing.add(pie)
     return drawing
 
 
-def _trend_chart(history: list[PredictResponse]) -> Table:
+def _trend_chart(history: list[PredictResponse], font: str) -> Table:
     chronological = list(reversed(history)); defect_points = []; accuracy_points = []
     for end in range(10, len(chronological) + 1, 10):
         window = chronological[max(0, end - 50):end]; labeled = [item for item in window if item.ground_truth]
         defect_points.append((end, sum(1 for item in window if item.prediction != "good") / len(window) * 100 if window else 0))
         if labeled:
             accuracy_points.append((end, sum(1 for item in labeled if _predicted_class(item) == item.ground_truth) / len(labeled) * 100))
-    return Table([[_line_chart(defect_points or [(0, 0)], "불량률", "#ef4444"), _line_chart(accuracy_points or [(0, 0)], "정확도", "#22c55e")]], colWidths=[88 * mm, 88 * mm])
+    return Table([[_line_chart(defect_points or [(0, 0)], "불량률", "#ef4444", font), _line_chart(accuracy_points or [(0, 0)], "정확도", "#22c55e", font)]], colWidths=[88 * mm, 88 * mm])
 
 
-def _line_chart(points: list[tuple[int, float]], label: str, color: str) -> Drawing:
+def _line_chart(points: list[tuple[int, float]], label: str, color: str, font: str) -> Drawing:
     drawing = Drawing(86 * mm, 58 * mm); plot = LinePlot(); plot.x = 10 * mm; plot.y = 8 * mm; plot.width = 70 * mm; plot.height = 40 * mm; plot.data = [points]
     plot.xValueAxis.valueMin = min(point[0] for point in points); plot.xValueAxis.valueMax = max(point[0] for point in points) or 1; plot.yValueAxis.valueMin = 0; plot.yValueAxis.valueMax = 100; plot.yValueAxis.valueStep = 25
     plot.lines[0].strokeColor = colors.HexColor(color); plot.lines[0].strokeWidth = 1.5; drawing.add(plot)
-    drawing.add(String(10 * mm, 52 * mm, label, fontName="Helvetica", fontSize=8, fillColor=colors.HexColor("#334155"))); return drawing
+    plot.xValueAxis.labels.fontName = font; plot.xValueAxis.labels.fontSize = 8; plot.yValueAxis.labels.fontName = font; plot.yValueAxis.labels.fontSize = 8
+    drawing.add(String(10 * mm, 52 * mm, label, fontName=font, fontSize=10, fillColor=colors.HexColor("#334155"))); return drawing
 
 
-def _defect_bar_chart(history: list[PredictResponse]) -> Drawing:
+def _defect_bar_chart(history: list[PredictResponse], font: str) -> Drawing:
     labels = ["휘어짐", "색상이상", "뒤집힘", "스크래치"]; source = ["bent", "color", "flip", "scratch"]; values = [sum(1 for item in history if item.prediction != "good" and item.defect_type == label) for label in source]
-    drawing = Drawing(180 * mm, 62 * mm); chart = VerticalBarChart(); chart.x = 12 * mm; chart.y = 10 * mm; chart.width = 150 * mm; chart.height = 42 * mm; chart.data = [values]; chart.categoryAxis.categoryNames = labels; chart.valueAxis.valueMin = 0; chart.valueAxis.valueMax = max(values + [1]); chart.valueAxis.valueStep = max(1, chart.valueAxis.valueMax // 4); chart.bars[0].fillColor = colors.HexColor("#a855f7"); drawing.add(chart); return drawing
+    drawing = Drawing(180 * mm, 62 * mm); chart = VerticalBarChart(); chart.x = 12 * mm; chart.y = 10 * mm; chart.width = 150 * mm; chart.height = 42 * mm; chart.data = [values]; chart.categoryAxis.categoryNames = labels; chart.categoryAxis.labels.fontName = font; chart.categoryAxis.labels.fontSize = 9; chart.valueAxis.labels.fontName = font; chart.valueAxis.labels.fontSize = 8; chart.valueAxis.valueMin = 0; chart.valueAxis.valueMax = max(values + [1]); chart.valueAxis.valueStep = max(1, chart.valueAxis.valueMax // 4); chart.bars[0].fillColor = colors.HexColor("#a855f7"); drawing.add(chart); return drawing
 
 
-def _heatmap(history: list[PredictResponse]) -> Drawing:
+def _heatmap(history: list[PredictResponse], font: str) -> Drawing:
     grid = [[0 for _ in range(5)] for _ in range(5)]
     for index, item in enumerate(history):
         if item.prediction == "good": continue
@@ -150,8 +154,8 @@ def _heatmap(history: list[PredictResponse]) -> Drawing:
         for col in range(5):
             value = grid[row][col]; alpha = 0.08 + 0.92 * value / maximum if value else 0; fill = colors.Color(0.94, 0.27, 0.27, alpha=alpha)
             drawing.add(Rect(start_x + col * size, start_y + (4 - row) * size, size - 1, size - 1, fillColor=fill, strokeColor=colors.HexColor("#cbd5e1")))
-            if value: drawing.add(String(start_x + col * size + 3.5 * mm, start_y + (4 - row) * size + 3 * mm, str(value), fontName="Helvetica", fontSize=8, fillColor=colors.white))
-    drawing.add(String(start_x, 61 * mm, "제품 표면 5×5 영역", fontName="Helvetica", fontSize=8, fillColor=colors.HexColor("#334155"))); return drawing
+            if value: drawing.add(String(start_x + col * size + 3.5 * mm, start_y + (4 - row) * size + 3 * mm, str(value), fontName=font, fontSize=8, fillColor=colors.white))
+    drawing.add(String(start_x, 61 * mm, "제품 표면 5×5 영역", fontName=font, fontSize=10, fillColor=colors.HexColor("#334155"))); return drawing
 
 
 def _history_table(history: list[PredictResponse], paragraph, small: ParagraphStyle) -> Table:

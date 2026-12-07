@@ -66,6 +66,9 @@
       var loaderUrl = buildUrl + "/WebGL Builds 2.loader.js";
       var config = {
         arguments: [],
+        // Keep the WebGL back buffer so the dashboard can capture the current
+        // rendered frame for the PDF report.
+        webglContextAttributes: { preserveDrawingBuffer: true },
         dataUrl: buildUrl + "/WebGL Builds 2.data.br",
         frameworkUrl: buildUrl + "/WebGL Builds 2.framework.js.br",
         codeUrl: buildUrl + "/WebGL Builds 2.wasm.br",
