@@ -154,6 +154,21 @@ export function useInspectionData(pollMs = 1000, limit = 300) {
     }
   }, [fetchOnce]);
 
+  const downloadCsv = useCallback(async () => {
+    const response = await fetch(`${API_BASE}/api/export.csv`);
+    if (!response.ok) throw new Error(`CSV 다운로드 실패: HTTP ${response.status}`);
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "inspection-history.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }, []);
+
   return {
     products, // 최신순 정규화된 검사 이력
     statistics, // 서버가 계산한 집계 및 지표
@@ -163,6 +178,7 @@ export function useInspectionData(pollMs = 1000, limit = 300) {
     setPaused,
     ready,
     resetHistory,
+    downloadCsv,
     apiBase: API_BASE,
     refresh: fetchOnce,
   };

@@ -3,11 +3,14 @@ from __future__ import annotations
 import json
 import os
 import re
+import csv
+import io
 from pathlib import Path
 from time import monotonic
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 
 from backend.app.mock_inference import MockInferenceEngine, MockInferenceInput
 from backend.app.store import InspectionStore
@@ -257,6 +260,49 @@ def current_session() -> dict[str, object]:
 def events(after: str | None = None) -> list[dict[str, object]]:
     """현재 세션의 이벤트 조회. SSE/WebSocket 전환 전의 안정적인 이벤트 계약이다."""
     return store.events_after(session_id, after)
+
+
+@app.get("/api/export.csv")
+def export_csv() -> StreamingResponse:
+    """현재 세션의 검사 이력을 Excel 호환 UTF-8 CSV로 내려받는다."""
+    rows = store.load_history(session_id, 500)
+    output = io.StringIO(newline="")
+    output.write("\ufeff")
+    writer = csv.writer(output)
+    writer.writerow([
+        "session_id",
+        "image_id",
+        "status",
+        "prediction",
+        "defect_type",
+        "ground_truth",
+        "confidence",
+        "anomaly_score",
+        "threshold",
+        "inference_ms",
+        "timestamp",
+    ])
+    for item in rows:
+        writer.writerow([
+            item.session_id or session_id,
+            item.image_id,
+            item.status,
+            item.prediction,
+            item.defect_type,
+            item.ground_truth or "",
+            item.confidence,
+            item.anomaly_score,
+            item.threshold,
+            item.inference_ms,
+            item.timestamp,
+        ])
+
+    filename = f"inspection-{session_id}.csv"
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 # ============================================================

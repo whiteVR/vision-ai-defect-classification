@@ -78,7 +78,7 @@ function DefectHeatmap({ defects }) {
 
 // ── Main Dashboard ──
 export default function Dashboard() {
-  const { products, statistics, connected, ready, resetHistory } = useInspectionData(1000);
+  const { products, statistics, connected, ready, resetHistory, downloadCsv } = useInspectionData(1000);
   // 활성 모델은 서버가 들고 있다. 로컬 state 로 두면 대시보드 표시와
   // 실제 추론 모델이 어긋날 수 있다.
   const {
@@ -190,6 +190,9 @@ export default function Dashboard() {
           <div style={{ fontSize: 12.5, color: "#b8c2d6" }}>
             처리량 <span style={{ color: "#3b82f6", fontWeight: 700, fontFamily: "'JetBrains Mono','SF Mono',monospace" }}>{ppm} PPM</span>
           </div>
+          <button onClick={downloadCsv} title="현재 세션 검사 이력을 CSV로 다운로드" style={{ background: "#1e3a5f", color: "#dbeafe", border: "1px solid #2563eb", borderRadius: 6, padding: "5px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", letterSpacing: 0.5 }}>
+            CSV 다운로드
+          </button>
           <button onClick={resetHistory} style={{ background: "#334155", color: "#f1f5f9", border: "none", borderRadius: 6, padding: "5px 14px", fontSize: 12, fontWeight: 700, cursor: "pointer", letterSpacing: 0.5 }}>
             ⟲ RESET
           </button>
