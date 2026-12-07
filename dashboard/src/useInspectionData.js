@@ -170,14 +170,29 @@ export function useInspectionData(pollMs = 1000, limit = 300) {
   }, []);
 
   const downloadPdf = useCallback(async () => {
-    const response = await fetch(`${API_BASE}/api/export.pdf`);
+    let unityScreenshot;
+    try {
+      const iframe = document.querySelector('iframe[title="Unity WebGL 시뮬레이션"]');
+      const canvas = iframe?.contentDocument?.querySelector("#unity-canvas");
+      unityScreenshot = canvas?.toDataURL("image/png");
+    } catch {
+      unityScreenshot = undefined;
+    }
+
+    const response = await fetch(`${API_BASE}/api/export.pdf`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ unity_screenshot: unityScreenshot }),
+    });
     if (!response.ok) throw new Error(`PDF 다운로드 실패: HTTP ${response.status}`);
 
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = "Inspector Report.pdf";
+    const disposition = response.headers.get("content-disposition") ?? "";
+    const filename = disposition.match(/filename="([^"]+)"/)?.[1] ?? "Inspector Report.pdf";
+    anchor.download = filename;
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();

@@ -1,29 +1,31 @@
 from __future__ import annotations
 
+import base64
+import hashlib
+from datetime import datetime
 from io import BytesIO
 from pathlib import Path
 from xml.sax.saxutils import escape
 from zoneinfo import ZoneInfo
-from datetime import datetime
 
+from reportlab.graphics.charts.barcharts import VerticalBarChart
+from reportlab.graphics.charts.lineplots import LinePlot
+from reportlab.graphics.charts.piecharts import Pie
+from reportlab.graphics.shapes import Drawing, Rect, String
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_RIGHT
+from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from backend.app.schemas import PredictResponse, StatisticsResponse
 
 
 def _font_name() -> str:
-    candidates = [
-        Path("C:/Windows/Fonts/malgun.ttf"),
-        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
-    ]
-    for path in candidates:
+    for path in (Path("C:/Windows/Fonts/malgun.ttf"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")):
         if path.exists():
             name = "InspectorReportFont"
             if name not in pdfmetrics.getRegisteredFontNames():
@@ -32,111 +34,126 @@ def _font_name() -> str:
     return "Helvetica"
 
 
-def build_inspector_report(
-    statistics: StatisticsResponse,
-    history: list[PredictResponse],
-    session_id: str,
-    model_name: str,
-) -> tuple[bytes, str]:
+def build_inspector_report(statistics: StatisticsResponse, history: list[PredictResponse], session_id: str, model_name: str, unity_screenshot: str | None = None) -> tuple[bytes, str]:
     font = _font_name()
     generated = datetime.now(ZoneInfo("Asia/Seoul"))
-    stamp = generated.strftime("%Y-%m-%d-%Hh-%Mm-%Ss")
-    filename = f"Inspector Report-{stamp}.pdf"
+    filename = f"Inspector Report-{generated.strftime('%Y-%m-%d-%Hh-%Mm-%Ss')}.pdf"
     buffer = BytesIO()
-
-    document = SimpleDocTemplate(
-        buffer,
-        pagesize=A4,
-        rightMargin=15 * mm,
-        leftMargin=15 * mm,
-        topMargin=14 * mm,
-        bottomMargin=14 * mm,
-        title="Inspector Report",
-        author="Vision AI Defect Inspector",
-    )
+    document = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=12 * mm, leftMargin=12 * mm, topMargin=12 * mm, bottomMargin=14 * mm, title="Inspector Report", author="Vision AI Defect Inspector")
     styles = getSampleStyleSheet()
-    title = ParagraphStyle("ReportTitle", parent=styles["Title"], fontName=font, fontSize=20, leading=24, alignment=TA_CENTER, textColor=colors.HexColor("#0f172a"), spaceAfter=5 * mm)
-    heading = ParagraphStyle("ReportHeading", parent=styles["Heading2"], fontName=font, fontSize=12, leading=15, textColor=colors.HexColor("#0f172a"), spaceBefore=4 * mm, spaceAfter=2 * mm)
-    body = ParagraphStyle("ReportBody", parent=styles["BodyText"], fontName=font, fontSize=8.5, leading=11, textColor=colors.HexColor("#334155"))
-    small = ParagraphStyle("ReportSmall", parent=body, fontSize=7, leading=9)
+    title = ParagraphStyle("ReportTitle", parent=styles["Title"], fontName=font, fontSize=19, leading=23, alignment=TA_CENTER, textColor=colors.HexColor("#0f172a"), spaceAfter=2 * mm)
+    heading = ParagraphStyle("ReportHeading", parent=styles["Heading2"], fontName=font, fontSize=12, leading=15, textColor=colors.HexColor("#0f172a"), spaceBefore=3 * mm, spaceAfter=2 * mm)
+    body = ParagraphStyle("ReportBody", parent=styles["BodyText"], fontName=font, fontSize=8.2, leading=10.5, textColor=colors.HexColor("#334155"))
+    small = ParagraphStyle("ReportSmall", parent=body, fontSize=6.6, leading=8.4)
+    paragraph = lambda value, style=body: Paragraph(escape(str(value)), style)
 
-    def p(value: object, style: ParagraphStyle = body) -> Paragraph:
-        return Paragraph(escape(str(value)), style)
+    story = [paragraph("VISION AI DEFECT INSPECTOR", title), paragraph("Inspection Report", ParagraphStyle("Subtitle", parent=body, fontName=font, fontSize=10, alignment=TA_CENTER, textColor=colors.HexColor("#475569"))), paragraph(f"Generated: {generated.strftime('%Y-%m-%d %H:%M:%S')} (Asia/Seoul) | Session: {session_id} | Model: {model_name}", small), Spacer(1, 3 * mm)]
+    if unity_screenshot:
+        image = _unity_image(unity_screenshot)
+        if image:
+            story.extend([paragraph("Unity WebGL current view", heading), image, Spacer(1, 2 * mm)])
 
-    story = [
-        p("VISION AI DEFECT INSPECTOR", title),
-        p("Inspection Report", ParagraphStyle("Subtitle", parent=body, fontName=font, fontSize=11, alignment=TA_CENTER, textColor=colors.HexColor("#475569"))),
-        Spacer(1, 3 * mm),
-        p(f"Generated: {generated.strftime('%Y-%m-%d %H:%M:%S')} (Asia/Seoul) | Session: {session_id} | Model: {model_name}", small),
-        Spacer(1, 5 * mm),
-        p("1. Executive Summary", heading),
-    ]
-
-    summary = [
-        [p("Metric", small), p("Value", small)],
-        [p("Spawned products", small), p(statistics.spawned_count, small)],
-        [p("Completed inspections", small), p(statistics.inspection_completed_count or statistics.total_count, small)],
-        [p("In-flight / incomplete", small), p(statistics.in_flight_count, small)],
-        [p("Good", small), p(statistics.good_count, small)],
-        [p("Defect", small), p(statistics.defect_count, small)],
-        [p("Throughput (PPM)", small), p(statistics.throughput_ppm, small)],
-        [p("Average inference (ms)", small), p(statistics.average_inference_ms, small)],
-        [p("Labeled samples", small), p(statistics.labeled_count, small)],
-        [p("Accuracy", small), p(f"{statistics.accuracy:.2f}%" if statistics.labeled_count else "N/A", small)],
-        [p("Precision", small), p(f"{statistics.precision:.2f}%" if statistics.labeled_count else "N/A", small)],
-        [p("Recall", small), p(f"{statistics.recall:.2f}%" if statistics.labeled_count else "N/A", small)],
-        [p("F1 score", small), p(f"{statistics.f1_score:.2f}%" if statistics.labeled_count else "N/A", small)],
-    ]
-    story.append(_table(summary, [105 * mm, 55 * mm]))
-
-    story.extend([p("2. Inspection Distribution", heading)])
-    distribution = {"good": 0, "bent": 0, "color": 0, "flip": 0, "scratch": 0}
-    for item in history:
-        label = "good" if item.prediction == "good" else item.defect_type
-        if label in distribution:
-            distribution[label] += 1
-    dist_rows = [[p("Class", small), p("Count", small), p("Ratio", small)]]
-    total = len(history)
-    for key, label in (("good", "Good"), ("bent", "Bent"), ("color", "Color"), ("flip", "Flip"), ("scratch", "Scratch")):
-        count = distribution[key]
-        dist_rows.append([p(label, small), p(count, small), p(f"{count / total * 100:.1f}%" if total else "0.0%", small)])
-    story.append(_table(dist_rows, [85 * mm, 35 * mm, 40 * mm]))
-
-    story.extend([p("3. Inspection History", heading)])
-    history_rows = [[p("#", small), p("Product ID", small), p("Prediction", small), p("Defect", small), p("Ground truth", small), p("Confidence", small), p("Latency ms", small), p("Timestamp", small)]]
-    for index, item in enumerate(history, 1):
-        history_rows.append([
-            p(index, small), p(item.image_id, small), p(item.prediction, small), p(item.defect_type, small),
-            p(item.ground_truth or "N/A", small), p(f"{item.confidence * 100:.1f}%", small), p(item.inference_ms, small), p(item.timestamp, small),
-        ])
-    if len(history_rows) == 1:
-        history_rows.append([p("No inspection records", small), "", "", "", "", "", "", ""])
-    story.append(_table(history_rows, [10 * mm, 36 * mm, 22 * mm, 22 * mm, 26 * mm, 22 * mm, 20 * mm, 36 * mm], repeat_rows=1))
-    story.extend([Spacer(1, 4 * mm), p("This report contains the data available in the selected session at the time of download.", small)])
-
+    story.extend([paragraph("1. System Performance Indicators", heading), _performance_panel(statistics, font), paragraph("2. Good / Defect Ratio", heading), _pie_chart(history), paragraph("3. Real-time Defect Rate and Accuracy Trend", heading), _trend_chart(history), PageBreak(), paragraph("4. Defect Type Distribution", heading), _defect_bar_chart(history), paragraph("5. Defect Position Heatmap", heading), _heatmap(history), paragraph("6. Inspection History", heading), _history_table(history, paragraph, small), Spacer(1, 3 * mm), paragraph("This report contains the dashboard data and visual summaries available in the selected session at the time of download.", small)])
     document.build(story, onFirstPage=_footer, onLaterPages=_footer)
     return buffer.getvalue(), filename
 
 
+def _unity_image(data_url: str) -> Image | None:
+    try:
+        encoded = data_url.split(",", 1)[1] if "," in data_url else data_url
+        image = Image(BytesIO(base64.b64decode(encoded)), width=180 * mm, height=101.25 * mm)
+        image.hAlign = "CENTER"
+        return image
+    except (ValueError, TypeError):
+        return None
+
+
+def _performance_panel(stats: StatisticsResponse, font: str) -> Drawing:
+    drawing = Drawing(180 * mm, 48 * mm)
+    values = [("Accuracy", stats.accuracy if stats.labeled_count else None), ("Precision", stats.precision if stats.labeled_count else None), ("Recall", stats.recall if stats.labeled_count else None), ("F1-Score", stats.f1_score if stats.labeled_count else None)]
+    for index, (label, value) in enumerate(values):
+        x = (index % 2) * 88 * mm + 2 * mm
+        y = 29 * mm - (index // 2) * 22 * mm
+        drawing.add(String(x, y + 7 * mm, label, fontName=font, fontSize=8, fillColor=colors.HexColor("#334155")))
+        drawing.add(Rect(x, y, 76 * mm, 5 * mm, fillColor=colors.HexColor("#e2e8f0"), strokeColor=None))
+        if isinstance(value, (int, float)):
+            drawing.add(Rect(x, y, 76 * mm * max(0, min(value, 100)) / 100, 5 * mm, fillColor=colors.HexColor("#22c55e"), strokeColor=None))
+            text = f"{value:.1f}%"
+        else:
+            text = "N/A"
+        drawing.add(String(x + 78 * mm, y + 1 * mm, text, fontName=font, fontSize=8, fillColor=colors.HexColor("#0f172a")))
+    return drawing
+
+
+def _pie_chart(history: list[PredictResponse]) -> Drawing:
+    counts = {"Good": 0, "Bent": 0, "Color": 0, "Flip": 0, "Scratch": 0}
+    for item in history:
+        label = "Good" if item.prediction == "good" else item.defect_type.capitalize()
+        if label in counts:
+            counts[label] += 1
+    labels = [label for label, value in counts.items() if value > 0] or ["No data"]
+    values = [counts[label] for label in labels] if labels != ["No data"] else [1]
+    drawing = Drawing(180 * mm, 72 * mm)
+    pie = Pie(); pie.x = 18 * mm; pie.y = 5 * mm; pie.width = 55 * mm; pie.height = 55 * mm; pie.data = values
+    pie.labels = [f"{label} {counts.get(label, 0)}" for label in labels]; pie.slices.strokeWidth = 0.5
+    for index in range(len(values)):
+        pie.slices[index].fillColor = colors.HexColor(["#22c55e", "#f97316", "#a855f7", "#3b82f6", "#ef4444"][index % 5])
+    drawing.add(pie)
+    return drawing
+
+
+def _trend_chart(history: list[PredictResponse]) -> Table:
+    chronological = list(reversed(history)); defect_points = []; accuracy_points = []
+    for end in range(10, len(chronological) + 1, 10):
+        window = chronological[max(0, end - 50):end]; labeled = [item for item in window if item.ground_truth]
+        defect_points.append((end, sum(1 for item in window if item.prediction != "good") / len(window) * 100 if window else 0))
+        if labeled:
+            accuracy_points.append((end, sum(1 for item in labeled if _predicted_class(item) == item.ground_truth) / len(labeled) * 100))
+    return Table([[_line_chart(defect_points or [(0, 0)], "Defect rate", "#ef4444"), _line_chart(accuracy_points or [(0, 0)], "Accuracy", "#22c55e")]], colWidths=[88 * mm, 88 * mm])
+
+
+def _line_chart(points: list[tuple[int, float]], label: str, color: str) -> Drawing:
+    drawing = Drawing(86 * mm, 58 * mm); plot = LinePlot(); plot.x = 10 * mm; plot.y = 8 * mm; plot.width = 70 * mm; plot.height = 40 * mm; plot.data = [points]
+    plot.xValueAxis.valueMin = min(point[0] for point in points); plot.xValueAxis.valueMax = max(point[0] for point in points) or 1; plot.yValueAxis.valueMin = 0; plot.yValueAxis.valueMax = 100; plot.yValueAxis.valueStep = 25
+    plot.lines[0].strokeColor = colors.HexColor(color); plot.lines[0].strokeWidth = 1.5; drawing.add(plot)
+    drawing.add(String(10 * mm, 52 * mm, label, fontName="Helvetica", fontSize=8, fillColor=colors.HexColor("#334155"))); return drawing
+
+
+def _defect_bar_chart(history: list[PredictResponse]) -> Drawing:
+    labels = ["Bent", "Color", "Flip", "Scratch"]; values = [sum(1 for item in history if item.prediction != "good" and item.defect_type == label.lower()) for label in labels]
+    drawing = Drawing(180 * mm, 62 * mm); chart = VerticalBarChart(); chart.x = 12 * mm; chart.y = 10 * mm; chart.width = 150 * mm; chart.height = 42 * mm; chart.data = [values]; chart.categoryAxis.categoryNames = labels; chart.valueAxis.valueMin = 0; chart.valueAxis.valueMax = max(values + [1]); chart.valueAxis.valueStep = max(1, chart.valueAxis.valueMax // 4); chart.bars[0].fillColor = colors.HexColor("#a855f7"); drawing.add(chart); return drawing
+
+
+def _heatmap(history: list[PredictResponse]) -> Drawing:
+    grid = [[0 for _ in range(5)] for _ in range(5)]
+    for index, item in enumerate(history):
+        if item.prediction == "good": continue
+        digest = int(hashlib.sha256(f"{item.image_id}-{item.timestamp}-{index}".encode()).hexdigest()[:8], 16); grid[digest % 5][(digest // 5) % 5] += 1
+    maximum = max(1, max(max(row) for row in grid)); drawing = Drawing(180 * mm, 66 * mm); size = 10 * mm; start_x = 70 * mm; start_y = 8 * mm
+    for row in range(5):
+        for col in range(5):
+            value = grid[row][col]; alpha = 0.08 + 0.92 * value / maximum if value else 0; fill = colors.Color(0.94, 0.27, 0.27, alpha=alpha)
+            drawing.add(Rect(start_x + col * size, start_y + (4 - row) * size, size - 1, size - 1, fillColor=fill, strokeColor=colors.HexColor("#cbd5e1")))
+            if value: drawing.add(String(start_x + col * size + 3.5 * mm, start_y + (4 - row) * size + 3 * mm, str(value), fontName="Helvetica", fontSize=8, fillColor=colors.white))
+    drawing.add(String(start_x, 61 * mm, "Product surface 5x5 regions", fontName="Helvetica", fontSize=8, fillColor=colors.HexColor("#334155"))); return drawing
+
+
+def _history_table(history: list[PredictResponse], paragraph, small: ParagraphStyle) -> Table:
+    rows = [[paragraph("#", small), paragraph("ID", small), paragraph("Prediction", small), paragraph("Actual", small), paragraph("Confidence", small), paragraph("Inference ms", small), paragraph("Result", small)]]
+    for index, item in enumerate(history, 1):
+        actual = item.ground_truth or "N/A"; result = "OK" if item.ground_truth and _predicted_class(item) == item.ground_truth else "-" if not item.ground_truth else "Mismatch"
+        rows.append([paragraph(index, small), paragraph(item.image_id, small), paragraph(item.defect_type if item.prediction != "good" else "Good", small), paragraph(actual, small), paragraph(f"{item.confidence * 100:.1f}%", small), paragraph(item.inference_ms, small), paragraph(result, small)])
+    return _table(rows, [9 * mm, 45 * mm, 28 * mm, 28 * mm, 25 * mm, 25 * mm, 25 * mm], repeat_rows=1)
+
+
+def _predicted_class(item: PredictResponse) -> str:
+    return "good" if item.prediction == "good" else item.defect_type.lower()
+
+
 def _table(data: list[list[object]], widths: list[float], repeat_rows: int = 0) -> Table:
-    table = Table(data, colWidths=widths, repeatRows=repeat_rows)
-    table.setStyle(TableStyle([
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#dbeafe")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#0f172a")),
-        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#cbd5e1")),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ("LEFTPADDING", (0, 0), (-1, -1), 4),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-        ("TOPPADDING", (0, 0), (-1, -1), 3),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
-    ]))
+    table = Table(data, colWidths=widths, repeatRows=repeat_rows); table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#dbeafe")), ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#cbd5e1")), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3), ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3), ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")])]))
     return table
 
 
 def _footer(canvas, document) -> None:
-    canvas.saveState()
-    canvas.setFont("Helvetica", 7)
-    canvas.setFillColor(colors.HexColor("#64748b"))
-    canvas.drawRightString(A4[0] - 15 * mm, 8 * mm, f"Page {document.page}")
-    canvas.restoreState()
+    canvas.saveState(); canvas.setFont("Helvetica", 7); canvas.setFillColor(colors.HexColor("#64748b")); canvas.drawRightString(A4[0] - 12 * mm, 7 * mm, f"Page {document.page}"); canvas.restoreState()

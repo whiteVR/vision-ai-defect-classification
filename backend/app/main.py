@@ -306,20 +306,31 @@ def export_csv() -> StreamingResponse:
     )
 
 
-@app.get("/api/export.pdf")
-def export_pdf() -> StreamingResponse:
-    """현재 세션의 전체 검사 결과를 A4 PDF 보고서로 내려받는다."""
+def _pdf_response(unity_screenshot: str | None = None) -> StreamingResponse:
     report, filename = build_inspector_report(
         statistics(),
         store.load_history(session_id, 500),
         session_id,
         engine.model_name,
+        unity_screenshot,
     )
     return StreamingResponse(
         iter([report]),
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@app.get("/api/export.pdf")
+def export_pdf() -> StreamingResponse:
+    """현재 세션의 전체 검사 결과를 A4 PDF 보고서로 내려받는다."""
+    return _pdf_response()
+
+
+@app.post("/api/export.pdf")
+async def export_pdf_with_screenshot(request: Request) -> StreamingResponse:
+    payload = await request.json()
+    return _pdf_response(payload.get("unity_screenshot"))
 
 
 # ============================================================
