@@ -104,8 +104,10 @@
 
       } else {
         // Desktop style: Render the game canvas in a window that can be maximized to fullscreen:
-        canvas.style.width = "1920px";
-        canvas.style.height = "1080px";
+        // The dashboard embeds this page in a responsive iframe. Fixed pixel
+        // dimensions create horizontal scrolling and crop the Unity view.
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
       }
 
       document.querySelector("#unity-loading-bar").style.display = "block";
