@@ -169,6 +169,21 @@ export function useInspectionData(pollMs = 1000, limit = 300) {
     URL.revokeObjectURL(url);
   }, []);
 
+  const downloadPdf = useCallback(async () => {
+    const response = await fetch(`${API_BASE}/api/export.pdf`);
+    if (!response.ok) throw new Error(`PDF 다운로드 실패: HTTP ${response.status}`);
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "Inspector Report.pdf";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }, []);
+
   return {
     products, // 최신순 정규화된 검사 이력
     statistics, // 서버가 계산한 집계 및 지표
@@ -179,6 +194,7 @@ export function useInspectionData(pollMs = 1000, limit = 300) {
     ready,
     resetHistory,
     downloadCsv,
+    downloadPdf,
     apiBase: API_BASE,
     refresh: fetchOnce,
   };

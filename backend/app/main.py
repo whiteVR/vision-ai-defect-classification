@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
 from backend.app.mock_inference import MockInferenceEngine, MockInferenceInput
+from backend.app.report import build_inspector_report
 from backend.app.store import InspectionStore
 from backend.app.schemas import (
     HealthResponse,
@@ -301,6 +302,22 @@ def export_csv() -> StreamingResponse:
     return StreamingResponse(
         iter([output.getvalue()]),
         media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.get("/api/export.pdf")
+def export_pdf() -> StreamingResponse:
+    """현재 세션의 전체 검사 결과를 A4 PDF 보고서로 내려받는다."""
+    report, filename = build_inspector_report(
+        statistics(),
+        store.load_history(session_id, 500),
+        session_id,
+        engine.model_name,
+    )
+    return StreamingResponse(
+        iter([report]),
+        media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 

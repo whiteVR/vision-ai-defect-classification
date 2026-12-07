@@ -18,6 +18,11 @@
   gap: 16px;
 }
 
+.dashboard-header-actions {
+  min-width: 0;
+  justify-content: flex-end;
+}
+
 .unity-column {
   min-width: 0;
   position: sticky;
@@ -32,6 +37,10 @@
   .unity-column {
     position: static;
     order: -1;
+  }
+
+  .dashboard-header-actions {
+    justify-content: flex-start;
   }
 }
 
