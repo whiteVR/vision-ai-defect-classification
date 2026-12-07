@@ -33,10 +33,10 @@ DEFECT_LABELS = {"good": "양품", "bent": "휘어짐", "color": "색상이상",
 
 
 def _font_name(bold: bool = False) -> str:
-    configured = os.getenv("INSPECTOR_REPORT_FONT")
+    configured = os.getenv("INSPECTOR_REPORT_FONT_BOLD" if bold else "INSPECTOR_REPORT_FONT")
     bundled = Path(__file__).resolve().parent / "fonts" / ("NotoSansKR-subset-bold.ttf" if bold else "NotoSansKR-subset.ttf")
     system = Path("C:/Windows/Fonts/malgunbd.ttf" if bold else "C:/Windows/Fonts/malgun.ttf")
-    candidates = ([Path(configured)] if configured else []) + [bundled, system, Path("/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf" if bold else "/usr/share/fonts/truetype/nanum/NanumGothic.ttf"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")]
+    candidates = ([Path(configured)] if configured else []) + [system, bundled, Path("/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf" if bold else "/usr/share/fonts/truetype/nanum/NanumGothic.ttf"), Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")]
     for path in candidates:
         if path.exists():
             name = "InspectorReportFontBold" if bold else "InspectorReportFont"
@@ -55,7 +55,7 @@ def build_inspector_report(statistics: StatisticsResponse, history: list[Predict
     styles = getSampleStyleSheet()
     title = ParagraphStyle("ReportTitle", parent=styles["Title"], fontName=bold, fontSize=18, leading=22, alignment=TA_CENTER, textColor=TEXT, spaceAfter=1 * mm)
     subtitle = ParagraphStyle("ReportSubtitle", parent=styles["BodyText"], fontName=bold, fontSize=16, leading=20, alignment=TA_CENTER, textColor=TEXT)
-    heading = ParagraphStyle("ReportHeading", parent=styles["Heading2"], fontName=bold, fontSize=14, leading=17, textColor=TEXT, spaceBefore=3 * mm, spaceAfter=2 * mm)
+    heading = ParagraphStyle("ReportHeading", parent=styles["Heading2"], fontName=bold, fontSize=16, leading=21, textColor=TEXT, spaceBefore=3 * mm, spaceAfter=2 * mm)
     body = ParagraphStyle("ReportBody", parent=styles["BodyText"], fontName=font, fontSize=10, leading=13, textColor=MUTED)
     small = ParagraphStyle("ReportSmall", parent=body, fontSize=9, leading=11, textColor=MUTED)
     paragraph = lambda value, style=body: Paragraph(escape(str(value)), style)
@@ -65,7 +65,7 @@ def build_inspector_report(statistics: StatisticsResponse, history: list[Predict
         image = _unity_image(unity_screenshot)
         if image:
             story.extend([paragraph("Unity WebGL 현재 화면", heading), image, Spacer(1, 2 * mm)])
-    story.extend([_summary_cards(statistics, model_name, font, bold), PageBreak()])
+    story.extend([_summary_cards(statistics, history, model_name, font, bold), PageBreak()])
     story.extend([paragraph("시스템 성능 지표", heading), _dashboard_row([_performance_panel(statistics, font, bold), _latest_result(history, font, bold)], [88 * mm, 88 * mm]), paragraph("양품/불량 비율", heading), _pie_panel(history, font), PageBreak()])
     story.extend([paragraph("불량률 추이 (실시간)", heading), _trend_panel(history, font, "불량률", "#ef4444"), paragraph("정확도 추이 (실시간)", heading), _trend_panel(history, font, "정확도", "#22c55e"), PageBreak()])
     story.extend([_dashboard_row([_defect_bar_chart(history, font, bold), _heatmap(history, font, bold)], [118 * mm, 58 * mm]), paragraph("검사 이력", heading), _history_table(history, font, bold), Spacer(1, 3 * mm), _system_info_bar(model_name, statistics.average_inference_ms, font), Spacer(1, 2 * mm), paragraph("이 보고서는 다운로드 시점의 대시보드 데이터와 시각화 결과를 포함합니다.", small)])
@@ -103,13 +103,15 @@ def _card_style(font: str, size: float, color) -> ParagraphStyle:
     return ParagraphStyle(f"Card{size}{color}", fontName=font, fontSize=size, leading=size + 2, textColor=color)
 
 
-def _summary_cards(stats: StatisticsResponse, model_name: str, font: str, bold: str) -> Table:
+def _summary_cards(stats: StatisticsResponse, history: list[PredictResponse], model_name: str, font: str, bold: str) -> Table:
     completed = stats.inspection_completed_count or stats.total_count
     good_rate = stats.good_count / completed * 100 if completed else 0
     defect_rate = stats.defect_count / completed * 100 if completed else 0
-    cards = [("전체 스폰", stats.spawned_count, "생성된 제품", "#38bdf8"), ("검사 완료", completed, f"{stats.throughput_ppm:.1f} PPM", "#3b82f6"), ("양품", stats.good_count, f"{good_rate:.1f}%", "#22c55e"), ("불량", stats.defect_count, f"{defect_rate:.1f}%", "#ef4444"), ("미검사/미완료", stats.in_flight_count, "스폰 - 검사 완료", "#f59e0b"), ("평균 추론", f"{stats.average_inference_ms:.1f}ms", f"모델: {model_name}", "#a855f7"), ("미검출(FN)", "N/A", "정답 라벨 없음", "#64748b")]
+    fn = sum(item.prediction == "good" and item.ground_truth not in (None, "good") for item in history)
+    fn_status = ("주의 필요" if fn else "양호") if stats.labeled_count else "정답 라벨 없음"
+    cards = [("전체 스폰", stats.spawned_count, "생성된 제품", "#38bdf8"), ("검사 완료", completed, f"{stats.throughput_ppm:.1f} PPM", "#3b82f6"), ("양품", stats.good_count, f"{good_rate:.1f}%", "#22c55e"), ("불량", stats.defect_count, f"{defect_rate:.1f}%", "#ef4444"), ("미검사/미완료", stats.in_flight_count, "스폰 - 검사 완료", "#f59e0b"), ("평균 추론", f"{stats.average_inference_ms:.1f}ms", f"모델: {model_name}", "#a855f7"), ("미검출(FN)", fn if stats.labeled_count else "N/A", fn_status, "#ef4444" if fn else "#cbd5e1")]
     def make_card(label, value, sub, color):
-        content = [[Paragraph(label, _card_style(bold, 9, MUTED))], [Paragraph(str(value), _card_style(bold, 18, colors.HexColor(color)))], [Paragraph(sub, _card_style(font, 9, MUTED))]]
+        content = [[Paragraph(label, _card_style(bold, 9, MUTED))], [Paragraph(str(value), _card_style(bold, 15, colors.HexColor(color)))], [Paragraph(sub, _card_style(font, 9, MUTED))]]
         card = Table(content, colWidths=[34 * mm], rowHeights=[7 * mm, 12 * mm, 8 * mm])
         card.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), PANEL), ("BOX", (0, 0), (-1, -1), 0.6, BORDER), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4)]))
         return card
@@ -157,8 +159,8 @@ def _latest_result(history: list[PredictResponse], font: str, bold: str) -> Tabl
         label = DEFECT_LABELS.get(key, latest.defect_type)
         detail = f"<b>{label}</b><br/>{escape(latest.image_id)}<br/>신뢰도: {latest.confidence * 100:.1f}%<br/>추론: {latest.inference_ms:.1f}ms"
         result_color = colors.HexColor("#16a34a" if key == "good" else "#991b1b")
-        result_mark = "✓" if key == "good" else "✕"
-        result = Table([[Paragraph(result_mark, _card_style(bold, 24, colors.white)), Paragraph(detail, ParagraphStyle("Latest", fontName=font, fontSize=10, leading=14, textColor=TEXT))]], colWidths=[22 * mm, 55 * mm], rowHeights=[27 * mm])
+        result_mark = "OK" if key == "good" else "NG"
+        result = Table([[Paragraph(result_mark, _card_style(bold, 17, colors.white)), Paragraph(detail, ParagraphStyle("Latest", fontName=font, fontSize=10, leading=14, textColor=TEXT))]], colWidths=[22 * mm, 55 * mm], rowHeights=[27 * mm])
         result.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, 0), result_color), ("BACKGROUND", (1, 0), (1, 0), PANEL), ("BOX", (0, 0), (-1, -1), 0.4, BORDER), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("ALIGN", (0, 0), (0, 0), "CENTER"), ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5)]))
         pills = []
         for pill_key, pill_label in DEFECT_LABELS.items():
@@ -223,7 +225,10 @@ def _trend_panel(history: list[PredictResponse], font: str, label: str, color: s
         drawing.add(String(left - 4 * mm, y - 2, f"{tick}%", fontName=font, fontSize=7.5, fillColor=MUTED, textAnchor="end"))
     for a, b in zip(coords, coords[1:]):
         drawing.add(Line(a[0], a[1], b[0], b[1], strokeColor=colors.HexColor(color), strokeWidth=2))
+    step = max(1, math.ceil(len(coords) / 14))
     for i, (x, _) in enumerate(coords):
+        if (len(coords) - 1 - i) % step:
+            continue
         drawing.add(String(x, bottom - 5 * mm, str(points[i][0]), fontName=font, fontSize=7.5, fillColor=MUTED, textAnchor="middle"))
     return drawing
 
@@ -277,8 +282,8 @@ def _history_table(history: list[PredictResponse], font: str, bold: str) -> Tabl
     for item in history[:20]:
         key = "good" if item.prediction == "good" else item.defect_type.lower()
         actual = DEFECT_LABELS.get(item.ground_truth or "", "라벨 없음")
-        result = "-" if not item.ground_truth else "✓" if _predicted_class(item) == item.ground_truth else "✗"
-        rows.append([Paragraph(escape(item.image_id), _card_style(font, 8.5, TEXT)), Paragraph(DEFECT_LABELS.get(key, item.defect_type), _card_style(bold, 8.5, colors.HexColor(DEFECT_COLORS.get(key, "#e8edf5")))), Paragraph(actual, _card_style(font, 8.5, TEXT)), Paragraph(f"{item.confidence * 100:.1f}%", _card_style(font, 8.5, TEXT)), Paragraph(f"{item.inference_ms:.1f}ms", _card_style(font, 8.5, TEXT)), Paragraph(result, _card_style(bold, 10, colors.HexColor("#22c55e" if result == "✓" else "#ef4444" if result == "✗" else "#64748b")))])
+        result = "-" if not item.ground_truth else "O" if _predicted_class(item) == item.ground_truth else "X"
+        rows.append([Paragraph(escape(item.image_id), _card_style(font, 8.5, TEXT)), Paragraph(DEFECT_LABELS.get(key, item.defect_type), _card_style(bold, 8.5, colors.HexColor(DEFECT_COLORS.get(key, "#e8edf5")))), Paragraph(actual, _card_style(font, 8.5, TEXT)), Paragraph(f"{item.confidence * 100:.1f}%", _card_style(font, 8.5, TEXT)), Paragraph(f"{item.inference_ms:.1f}ms", _card_style(font, 8.5, TEXT)), Paragraph(result, _card_style(bold, 10, colors.HexColor("#22c55e" if result == "O" else "#ef4444" if result == "X" else "#64748b")))])
     table = Table(rows, colWidths=[52 * mm, 27 * mm, 27 * mm, 25 * mm, 25 * mm, 24 * mm], repeatRows=1)
     table.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), PANEL), ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#172238")), ("ROWBACKGROUNDS", (0, 1), (-1, -1), [PANEL, colors.HexColor("#0c1322")]), ("LINEBELOW", (0, 0), (-1, -1), 0.35, BORDER), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 4), ("RIGHTPADDING", (0, 0), (-1, -1), 4), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
     return table
