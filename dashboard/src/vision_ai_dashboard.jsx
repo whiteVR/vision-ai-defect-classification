@@ -165,8 +165,8 @@ export default function Dashboard() {
   return (
     <div style={{ background: "#020617", color: "#e8edf5", minHeight: "100vh", fontFamily: "'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}>
       {/* Header */}
-      <div style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)", borderBottom: "1px solid #1e3a5f", padding: "12px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div className="dashboard-header" style={{ background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)", borderBottom: "1px solid #1e3a5f", padding: "12px 24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "nowrap", gap: 12 }}>
+        <div className="dashboard-brand" style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{ width: 10, height: 10, borderRadius: "50%", background: connected ? "#22c55e" : "#ef4444", boxShadow: connected ? "0 0 8px #22c55e" : "0 0 8px #ef4444", animation: connected ? "pulse 2s infinite" : "none" }} />
           <div>
             <div style={{ fontSize: 15, fontWeight: 800, letterSpacing: 1, color: "#f1f5f9" }}>VISION AI DEFECT INSPECTOR</div>

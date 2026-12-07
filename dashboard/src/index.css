@@ -20,7 +20,15 @@
 
 .dashboard-header-actions {
   min-width: 0;
+  flex: 0 1 auto;
+  margin-left: auto;
   justify-content: flex-end;
+  flex-wrap: nowrap !important;
+}
+
+.dashboard-brand {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .unity-column {
@@ -30,6 +38,16 @@
 }
 
 @media (max-width: 1100px) {
+  .dashboard-header {
+    flex-wrap: wrap !important;
+  }
+
+  .dashboard-header-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap !important;
+  }
+
   .dashboard-layout {
     grid-template-columns: 1fr;
   }
@@ -39,9 +57,6 @@
     order: -1;
   }
 
-  .dashboard-header-actions {
-    justify-content: flex-start;
-  }
 }
 
 @media (max-width: 640px) {
