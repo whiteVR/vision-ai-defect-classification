@@ -11,6 +11,7 @@ class HealthResponse(BaseModel):
 class PredictRequest(BaseModel):
     image_id: str = Field(default="unity_product")
     defect_type_hint: str | None = Field(default=None)
+    session_id: str | None = Field(default=None)
 
     # Unity가 알고 있는 실제 정답 라벨이다.
     # 시뮬레이션 환경에서만 존재하며, 실제 산업 라인에서는 비어 있다.
@@ -20,6 +21,7 @@ class PredictRequest(BaseModel):
 
 class SpawnRequest(BaseModel):
     image_id: str = Field(default="unity_product")
+    session_id: str | None = Field(default=None)
 
 
 class PredictResponse(BaseModel):
@@ -36,11 +38,17 @@ class PredictResponse(BaseModel):
     # 요청에 담겨 온 정답 라벨을 그대로 돌려준다.
     # good | bent | color | flip | scratch | None
     ground_truth: str | None = None
+    session_id: str | None = None
+    status: str = "completed"
 
 
 class StatisticsResponse(BaseModel):
+    session_id: str | None = None
     spawned_count: int = 0
     total_count: int
+    inspection_completed_count: int = 0
+    inspection_failed_count: int = 0
+    in_flight_count: int = 0
     good_count: int
     defect_count: int
     defect_rate: float

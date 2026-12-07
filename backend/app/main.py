@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.mock_inference import MockInferenceEngine, MockInferenceInput
+from backend.app.store import InspectionStore
 from backend.app.schemas import (
     HealthResponse,
     PredictRequest,
@@ -75,7 +76,9 @@ _initial_model = _load_active_model() or os.environ.get("ACTIVE_MODEL", "").stri
 if _initial_model:
     engine.set_model(_initial_model)
 
-history: list[PredictResponse] = []
+store = InspectionStore()
+session_id = store.current_session()
+history: list[PredictResponse] = store.load_history(session_id)
 spawned_count = 0
 started_at = monotonic()
 
@@ -111,8 +114,12 @@ async def predict(request: Request) -> PredictResponse:
     # 정답 라벨은 추론에 관여하지 않고 그대로 통과시킨다.
     # 대시보드가 판정과 비교해 지표를 계산하는 데 사용한다.
     result.ground_truth = _normalize_label(payload.ground_truth)
+    result.session_id = payload.session_id or session_id
+    result.status = "completed"
 
     history.append(result)
+    store.record_inspection(session_id, result)
+    store.record_event(session_id, "inspection.completed", result.image_id, result.model_dump(mode="json"))
     _observe_spawn_from_image_id(result.image_id)
     return result
 
@@ -121,17 +128,21 @@ async def predict(request: Request) -> PredictResponse:
 def spawn(payload: SpawnRequest) -> dict[str, int | str]:
     """생성된 제품 수를 기록한다. 검사 완료 수와는 별도의 라인 지표다."""
     global spawned_count
+    product_session = payload.session_id or session_id
     spawned_count += 1
+    store.record_event(product_session, "spawned", payload.image_id, payload.model_dump(mode="json"))
     return {"image_id": payload.image_id, "spawned_count": spawned_count}
 
 
 @app.post("/api/reset")
 def reset() -> dict[str, int]:
     """검사 이력을 초기화한다. Unity 시뮬레이션을 다시 시작할 때 호출한다."""
-    global started_at, spawned_count
+    global started_at, spawned_count, session_id, history
     cleared = len(history)
     history.clear()
     spawned_count = 0
+    session_id, stored_cleared = store.reset_session()
+    cleared = max(cleared, stored_cleared)
     started_at = monotonic()
     return {"cleared": cleared}
 
@@ -154,11 +165,13 @@ def set_model(payload: dict) -> dict:
     교체 시점에 이력을 비운다. 선택한 모델은 파일에 기록되어
     --reload 로 서버가 재시작되어도 유지된다.
     """
-    global started_at, spawned_count
+    global started_at, spawned_count, session_id, history
     requested = payload.get("model", "")
     cleared = len(history)
     history.clear()
     spawned_count = 0
+    session_id, _ = store.reset_session()
+    history = []
     started_at = monotonic()
 
     active = engine.set_model(requested)
@@ -190,10 +203,15 @@ def statistics() -> StatisticsResponse:
     elapsed_minutes = max((monotonic() - started_at) / 60, 1 / 60)
 
     metrics = _compute_metrics()
+    counts = store.counts(session_id)
 
     return StatisticsResponse(
-        spawned_count=spawned_count,
+        session_id=session_id,
+        spawned_count=max(spawned_count, counts["spawned_count"]),
         total_count=total_count,
+        inspection_completed_count=total_count,
+        inspection_failed_count=0,
+        in_flight_count=max(0, max(spawned_count, counts["spawned_count"]) - total_count),
         good_count=good_count,
         defect_count=defect_count,
         defect_rate=round(defect_rate, 2),
@@ -214,6 +232,7 @@ def statistics_detailed() -> dict:
 
     return {
         "model": engine.model_name,
+        "session_id": session_id,
         "total_count": len(history),
         "labeled_count": len(labeled),
         "latency_ms": _describe(latencies),
@@ -226,7 +245,18 @@ def statistics_detailed() -> dict:
 @app.get("/api/history", response_model=list[PredictResponse])
 def get_history(limit: int = 50) -> list[PredictResponse]:
     safe_limit = max(1, min(limit, 500))
-    return history[-safe_limit:]
+    return store.load_history(session_id, safe_limit)
+
+
+@app.get("/api/session")
+def current_session() -> dict[str, object]:
+    return {"session_id": session_id, "status": "active", **store.counts(session_id)}
+
+
+@app.get("/api/events")
+def events(after: str | None = None) -> list[dict[str, object]]:
+    """현재 세션의 이벤트 조회. SSE/WebSocket 전환 전의 안정적인 이벤트 계약이다."""
+    return store.events_after(session_id, after)
 
 
 # ============================================================
@@ -453,6 +483,7 @@ async def _parse_predict_request(request: Request) -> PredictRequest:
             image_id=str(form.get("image_id") or form.get("imageId") or "unity_product"),
             defect_type_hint=_optional_form_value(form.get("defect_type_hint") or form.get("defectTypeHint")),
             ground_truth=_optional_form_value(form.get("ground_truth") or form.get("groundTruth")),
+            session_id=_optional_form_value(form.get("session_id") or form.get("sessionId")),
         )
 
     raise HTTPException(

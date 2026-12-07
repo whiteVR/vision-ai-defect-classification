@@ -14,15 +14,16 @@ const STATUS_LABELS = { Good: "양품", Bent: "휘어짐", Color: "색상이상"
 function Gauge({ value, label, unit = "%", target, size = 110 }) {
   const r = (size - 16) / 2;
   const c = Math.PI * r;
-  const pct = Math.min(value / 100, 1);
-  const color = value >= (target || 95) ? "#22c55e" : value >= (target || 95) * 0.95 ? "#eab308" : "#ef4444";
+  const numericValue = typeof value === "number";
+  const pct = numericValue ? Math.min(value / 100, 1) : 0;
+  const color = !numericValue ? "#64748b" : value >= (target || 95) ? "#22c55e" : value >= (target || 95) * 0.95 ? "#eab308" : "#ef4444";
 
   return (
     <div className="flex flex-col items-center">
       <svg width={size} height={size / 2 + 20} viewBox={`0 0 ${size} ${size / 2 + 20}`}>
         <path d={`M 8,${size / 2 + 8} A ${r},${r} 0 0 1 ${size - 8},${size / 2 + 8}`} fill="none" stroke="#1e293b" strokeWidth="8" strokeLinecap="round" />
         <path d={`M 8,${size / 2 + 8} A ${r},${r} 0 0 1 ${size - 8},${size / 2 + 8}`} fill="none" stroke={color} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} style={{ transition: "stroke-dasharray 0.8s ease" }} />
-        <text x={size / 2} y={size / 2 + 4} textAnchor="middle" fill="#f8fafc" fontSize="19" fontWeight="700" fontFamily="'JetBrains Mono','SF Mono',monospace">{typeof value === "number" ? value.toFixed(1) : value}{unit}</text>
+        <text x={size / 2} y={size / 2 + 4} textAnchor="middle" fill="#f8fafc" fontSize="19" fontWeight="700" fontFamily="'JetBrains Mono','SF Mono',monospace">{numericValue ? value.toFixed(1) : "N/A"}{numericValue ? unit : ""}</text>
       </svg>
       <span style={{ fontSize: 12, color: "#b8c2d6", marginTop: -4 }}>{label}</span>
     </div>
@@ -101,12 +102,13 @@ export default function Dashboard() {
 
     for (let end = 10; end <= chronological.length; end += 10) {
       const window = chronological.slice(Math.max(0, end - 50), end);
-      const defectCount = window.filter(x => x.groundTruth !== "Good").length;
-      const correctCount = window.filter(x => x.isCorrect).length;
+      const labeledWindow = window.filter(x => x.hasLabel);
+      const defectCount = window.filter(x => x.prediction !== "Good").length;
+      const correctCount = labeledWindow.filter(x => x.isCorrect).length;
       points.push({
         t: end,
         defectRate: (defectCount / window.length) * 100,
-        accuracy: (correctCount / window.length) * 100,
+        accuracy: labeledWindow.length ? (correctCount / labeledWindow.length) * 100 : null,
       });
     }
 
@@ -119,7 +121,7 @@ export default function Dashboard() {
   const local = useMemo(() => {
     const total = products.length;
     const labeled = products.filter(p => p.hasLabel);
-    const base = labeled.length ? labeled : products;
+    const base = labeled;
     const tp = base.filter(p => p.groundTruth !== "Good" && p.prediction !== "Good").length;
     const tn = base.filter(p => p.groundTruth === "Good" && p.prediction === "Good").length;
     const fp = base.filter(p => p.groundTruth === "Good" && p.prediction !== "Good").length;
@@ -144,18 +146,18 @@ export default function Dashboard() {
   // 구버전 Unity 빌드는 스폰 보고 API가 없으므로 완료 검사 수보다 작게 보이지 않게 한다.
   const spawned = Math.max(statistics?.spawned_count ?? 0, total);
   const incomplete = Math.max(0, spawned - total);
-  const defects = products.filter(p => p.groundTruth !== "Good");
+  const defects = products.filter(p => p.prediction !== "Good");
   const defectCount = statistics?.defect_count ?? defects.length;
   const goodCount = statistics?.good_count ?? (local.total - defects.length);
-  const accuracy = statistics?.labeled_count ? statistics.accuracy : local.accuracy;
-  const precision = statistics?.labeled_count ? statistics.precision : local.precision;
-  const recall = statistics?.labeled_count ? statistics.recall : local.recall;
-  const f1 = statistics?.labeled_count ? statistics.f1_score : local.f1;
+  const accuracy = statistics?.labeled_count ? statistics.accuracy : null;
+  const precision = statistics?.labeled_count ? statistics.precision : null;
+  const recall = statistics?.labeled_count ? statistics.recall : null;
+  const f1 = statistics?.labeled_count ? statistics.f1_score : null;
   const avgInference = statistics?.average_inference_ms ?? local.avgInference;
   const ppm = (statistics?.throughput_ppm ?? 0).toFixed(1);
-  const fn = local.fn;
+  const fn = statistics?.labeled_count ? local.fn : "N/A";
 
-  const defectByType = DEFECT_TYPES.map(t => ({ name: STATUS_LABELS[t], value: defects.filter(d => d.groundTruth === t).length, color: DEFECT_COLORS[t] }));
+  const defectByType = DEFECT_TYPES.map(t => ({ name: STATUS_LABELS[t], value: defects.filter(d => d.prediction === t).length, color: DEFECT_COLORS[t] }));
   const pieData = [{ name: "양품", value: Math.max(0, total - defectCount), color: DEFECT_COLORS.Good }, ...defectByType.filter(d => d.value > 0)];
 
   const latestProduct = products[0];
@@ -205,7 +207,7 @@ export default function Dashboard() {
           <StatCard label="불량" value={defectCount.toLocaleString()} sub={`${total > 0 ? ((defectCount / total) * 100).toFixed(1) : 0}%`} color="#ef4444" icon="⚠️" />
           <StatCard label="미검사/미완료" value={incomplete.toLocaleString()} sub="스폰 - 검사 완료" color="#f59e0b" icon="⏳" />
           <StatCard label="평균 추론" value={`${avgInference.toFixed(1)}ms`} sub={`모델: ${formatModelName(activeModel)}`} color="#a855f7" icon="⚡" />
-          <StatCard label="미검출(FN)" value={fn} sub={fn > 0 ? "주의 필요" : "양호"} color={fn > 0 ? "#ef4444" : "#22c55e"} icon="🔍" />
+          <StatCard label="미검출(FN)" value={fn} sub={typeof fn === "number" ? (fn > 0 ? "주의 필요" : "양호") : "정답 라벨 없음"} color={fn > 0 ? "#ef4444" : "#64748b"} icon="🔍" />
             </div>
 
         {/* Row 2: Gauges + Latest Inspection + Pie */}
@@ -357,11 +359,11 @@ export default function Dashboard() {
                     <tr key={i} style={{ borderBottom: "1px solid #0f172a", background: i % 2 === 0 ? "transparent" : "#0c1322" }}>
                       <td style={{ padding: "3px 6px", color: "#94a3b8" }}>{p.id}</td>
                       <td style={{ padding: "3px 6px", color: DEFECT_COLORS[p.prediction], fontWeight: 600 }}>{STATUS_LABELS[p.prediction]}</td>
-                      <td style={{ padding: "3px 6px", color: "#b8c2d6" }}>{STATUS_LABELS[p.groundTruth]}</td>
+                      <td style={{ padding: "3px 6px", color: "#b8c2d6" }}>{p.hasLabel ? STATUS_LABELS[p.groundTruth] : "라벨 없음"}</td>
                       <td style={{ padding: "3px 6px", color: "#94a3b8" }}>{(p.confidence * 100).toFixed(1)}%</td>
                       <td style={{ padding: "3px 6px", color: "#94a3b8" }}>{p.inferenceTime}ms</td>
                       <td style={{ padding: "3px 6px" }}>
-                        <span style={{ color: p.isCorrect ? "#22c55e" : "#ef4444", fontWeight: 700 }}>{p.isCorrect ? "✓" : "✗"}</span>
+                        <span style={{ color: p.isCorrect == null ? "#64748b" : p.isCorrect ? "#22c55e" : "#ef4444", fontWeight: 700 }}>{p.isCorrect == null ? "-" : p.isCorrect ? "✓" : "✗"}</span>
                       </td>
                     </tr>
                   ))}

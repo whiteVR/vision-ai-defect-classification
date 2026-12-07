@@ -24,9 +24,9 @@ function normalize(item) {
   const prediction =
     item.prediction === "good" ? "Good" : toDisplay(item.defect_type);
 
-  // ground_truth가 없으면(실제 라인 모드) 판정값을 그대로 써서 지표를 왜곡하지 않는다.
+  // 실제 정답이 없는 운영 데이터는 성능 지표에서 제외한다.
   const hasLabel = Boolean(item.ground_truth);
-  const groundTruth = hasLabel ? toDisplay(item.ground_truth) : prediction;
+  const groundTruth = hasLabel ? toDisplay(item.ground_truth) : null;
 
   return {
     id: item.image_id,
@@ -37,7 +37,7 @@ function normalize(item) {
     anomalyScore: item.anomaly_score,
     inferenceTime: Number(item.inference_ms ?? 0).toFixed(1),
     timestamp: new Date(item.timestamp).getTime(),
-    isCorrect: groundTruth === prediction,
+    isCorrect: hasLabel ? groundTruth === prediction : null,
   };
 }
 
