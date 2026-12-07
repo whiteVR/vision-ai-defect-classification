@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useInspectionData } from "./useInspectionData";
 import { useModels, formatModelName } from "./useModels";
 import ModelSelector from "./ModelSelector";
+import UnityPanel from "./UnityPanel";
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar, AreaChart, Area } from "recharts";
 
 // ── Constants ──
@@ -191,6 +192,8 @@ export default function Dashboard() {
       </div>
 
       <div style={{ padding: "16px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+        <UnityPanel />
+
         {/* Row 1: Stats */}
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <StatCard label="총 검사" value={total.toLocaleString()} sub={`${ppm} PPM`} color="#3b82f6" icon="📊" />
