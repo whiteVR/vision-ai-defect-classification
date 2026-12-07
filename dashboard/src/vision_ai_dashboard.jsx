@@ -141,6 +141,8 @@ export default function Dashboard() {
   }, [products]);
 
   const total = statistics?.total_count ?? local.total;
+  const spawned = statistics?.spawned_count ?? total;
+  const incomplete = Math.max(0, spawned - total);
   const defects = products.filter(p => p.groundTruth !== "Good");
   const defectCount = statistics?.defect_count ?? defects.length;
   const goodCount = statistics?.good_count ?? (local.total - defects.length);
@@ -196,9 +198,11 @@ export default function Dashboard() {
           <div className="dashboard-main">
             {/* Row 1: Stats */}
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <StatCard label="총 검사" value={total.toLocaleString()} sub={`${ppm} PPM`} color="#3b82f6" icon="📊" />
+          <StatCard label="전체 스폰" value={spawned.toLocaleString()} sub="생성된 제품" color="#38bdf8" icon="🏭" />
+          <StatCard label="검사 완료" value={total.toLocaleString()} sub={`${ppm} PPM`} color="#3b82f6" icon="📊" />
           <StatCard label="양품" value={goodCount.toLocaleString()} sub={`${total > 0 ? ((goodCount / total) * 100).toFixed(1) : 0}%`} color="#22c55e" icon="✅" />
           <StatCard label="불량" value={defectCount.toLocaleString()} sub={`${total > 0 ? ((defectCount / total) * 100).toFixed(1) : 0}%`} color="#ef4444" icon="⚠️" />
+          <StatCard label="미검사/미완료" value={incomplete.toLocaleString()} sub="스폰 - 검사 완료" color="#f59e0b" icon="⏳" />
           <StatCard label="평균 추론" value={`${avgInference.toFixed(1)}ms`} sub={`모델: ${formatModelName(activeModel)}`} color="#a855f7" icon="⚡" />
           <StatCard label="미검출(FN)" value={fn} sub={fn > 0 ? "주의 필요" : "양호"} color={fn > 0 ? "#ef4444" : "#22c55e"} icon="🔍" />
             </div>

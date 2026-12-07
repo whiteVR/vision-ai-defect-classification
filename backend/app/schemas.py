@@ -18,6 +18,10 @@ class PredictRequest(BaseModel):
     ground_truth: str | None = Field(default=None)
 
 
+class SpawnRequest(BaseModel):
+    image_id: str = Field(default="unity_product")
+
+
 class PredictResponse(BaseModel):
     image_id: str
     prediction: str
@@ -35,6 +39,7 @@ class PredictResponse(BaseModel):
 
 
 class StatisticsResponse(BaseModel):
+    spawned_count: int = 0
     total_count: int
     good_count: int
     defect_count: int

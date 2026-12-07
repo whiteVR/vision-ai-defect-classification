@@ -13,6 +13,7 @@ from backend.app.schemas import (
     HealthResponse,
     PredictRequest,
     PredictResponse,
+    SpawnRequest,
     StatisticsResponse,
 )
 
@@ -74,6 +75,7 @@ if _initial_model:
     engine.set_model(_initial_model)
 
 history: list[PredictResponse] = []
+spawned_count = 0
 started_at = monotonic()
 
 
@@ -105,12 +107,21 @@ async def predict(request: Request) -> PredictResponse:
     return result
 
 
+@app.post("/api/spawn")
+def spawn(payload: SpawnRequest) -> dict[str, int | str]:
+    """생성된 제품 수를 기록한다. 검사 완료 수와는 별도의 라인 지표다."""
+    global spawned_count
+    spawned_count += 1
+    return {"image_id": payload.image_id, "spawned_count": spawned_count}
+
+
 @app.post("/api/reset")
 def reset() -> dict[str, int]:
     """검사 이력을 초기화한다. Unity 시뮬레이션을 다시 시작할 때 호출한다."""
-    global started_at
+    global started_at, spawned_count
     cleared = len(history)
     history.clear()
+    spawned_count = 0
     started_at = monotonic()
     return {"cleared": cleared}
 
@@ -133,10 +144,11 @@ def set_model(payload: dict) -> dict:
     교체 시점에 이력을 비운다. 선택한 모델은 파일에 기록되어
     --reload 로 서버가 재시작되어도 유지된다.
     """
-    global started_at
+    global started_at, spawned_count
     requested = payload.get("model", "")
     cleared = len(history)
     history.clear()
+    spawned_count = 0
     started_at = monotonic()
 
     active = engine.set_model(requested)
@@ -170,6 +182,7 @@ def statistics() -> StatisticsResponse:
     metrics = _compute_metrics()
 
     return StatisticsResponse(
+        spawned_count=spawned_count,
         total_count=total_count,
         good_count=good_count,
         defect_count=defect_count,
