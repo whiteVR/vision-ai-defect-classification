@@ -1,4 +1,4 @@
-export default function UnityPanel() {
+export default function UnityPanel({ ready = true }) {
   return (
     <section
       aria-label="Unity WebGL 시뮬레이션"
@@ -49,17 +49,32 @@ export default function UnityPanel() {
           background: "#020617",
         }}
       >
-        <iframe
-          src="/unity/index.html"
-          title="Unity WebGL 시뮬레이션"
-          allow="fullscreen; autoplay"
-          style={{
-            display: "block",
-            width: "100%",
-            height: "100%",
-            border: 0,
-          }}
-        />
+        {ready ? (
+          <iframe
+            src="/unity/index.html"
+            title="Unity WebGL 시뮬레이션"
+            allow="fullscreen; autoplay"
+            style={{
+              display: "block",
+              width: "100%",
+              height: "100%",
+              border: 0,
+            }}
+          />
+        ) : (
+          <div
+            style={{
+              width: "100%",
+              height: "100%",
+              display: "grid",
+              placeItems: "center",
+              color: "#8b98ad",
+              fontSize: 13,
+            }}
+          >
+            검사 이력 초기화 중...
+          </div>
+        )}
       </div>
     </section>
   );

@@ -52,9 +52,11 @@ export function useInspectionData(pollMs = 1000, limit = 300) {
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState(null);
   const [paused, setPaused] = useState(false);
+  const [ready, setReady] = useState(false);
 
   // 새 데이터가 없으면 리렌더를 건너뛰기 위해 마지막 상태를 기억한다.
   const signatureRef = useRef("");
+  const initializedRef = useRef(false);
 
   const fetchOnce = useCallback(async () => {
     try {
@@ -89,25 +91,56 @@ export function useInspectionData(pollMs = 1000, limit = 300) {
     }
   }, [limit]);
 
+  const initialize = useCallback(async () => {
+    setReady(false);
+    setProducts([]);
+    setStatistics(null);
+    signatureRef.current = "";
+
+    try {
+      const response = await fetch(`${API_BASE}/api/reset`, { method: "POST" });
+      if (!response.ok) {
+        throw new Error(`초기화 실패: HTTP ${response.status}`);
+      }
+      setReady(true);
+      return true;
+    } catch (e) {
+      setConnected(false);
+      setError(e.message);
+      return false;
+    }
+  }, []);
+
   useEffect(() => {
     if (paused) return undefined;
 
     // 이펙트 본문에서 setState가 동기 호출되지 않도록 첫 조회도 타이머로 넘긴다.
     // (react-hooks/set-state-in-effect 규칙 준수)
     let cancelled = false;
-    const run = () => {
-      if (!cancelled) fetchOnce();
+    initializedRef.current = false;
+    const run = async () => {
+      if (cancelled) return;
+
+      const initialized = await initialize();
+      if (!initialized || cancelled) return;
+
+      initializedRef.current = true;
+      await fetchOnce();
+    };
+
+    const poll = () => {
+      if (!cancelled && initializedRef.current) fetchOnce();
     };
 
     const initial = setTimeout(run, 0);
-    const timer = setInterval(run, pollMs);
+    const timer = setInterval(poll, pollMs);
 
     return () => {
       cancelled = true;
       clearTimeout(initial);
       clearInterval(timer);
     };
-  }, [fetchOnce, pollMs, paused]);
+  }, [fetchOnce, initialize, pollMs, paused]);
 
   /** 서버 누적 이력을 비운다. */
   const resetHistory = useCallback(async () => {
@@ -128,6 +161,7 @@ export function useInspectionData(pollMs = 1000, limit = 300) {
     error,
     paused,
     setPaused,
+    ready,
     resetHistory,
     apiBase: API_BASE,
     refresh: fetchOnce,

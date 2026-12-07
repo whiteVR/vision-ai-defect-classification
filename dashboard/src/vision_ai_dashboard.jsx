@@ -77,7 +77,7 @@ function DefectHeatmap({ defects }) {
 
 // ── Main Dashboard ──
 export default function Dashboard() {
-  const { products, statistics, connected, resetHistory } = useInspectionData(1000);
+  const { products, statistics, connected, ready, resetHistory } = useInspectionData(1000);
   // 활성 모델은 서버가 들고 있다. 로컬 state 로 두면 대시보드 표시와
   // 실제 추론 모델이 어긋날 수 있다.
   const {
@@ -378,7 +378,7 @@ export default function Dashboard() {
           </div>
 
           <aside className="unity-column">
-            <UnityPanel />
+            <UnityPanel ready={ready} />
           </aside>
         </div>
       </div>
