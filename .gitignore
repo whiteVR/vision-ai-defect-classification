@@ -47,3 +47,5 @@ backend/app/.active_model
 .vercel
 .env*.local
 backend/app/.data/
+artifacts/live/
+dashboard/gpu-dist/

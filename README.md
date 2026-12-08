@@ -2,7 +2,27 @@
 
 **Unity 6 가상 생산라인에서 금속 너트의 생성, 검사, 분기와 결과 집계를 한 화면에서 확인하는 비전 검사 PoC입니다.** React 대시보드 왼쪽에서는 검사 지표와 이력을, 오른쪽에서는 Unity WebGL 생산라인을 확인합니다.
 
-> **현재 구현 범위** | FastAPI는 [MockInferenceEngine](backend/app/mock_inference.py)으로 판정 결과를 시뮬레이션합니다. 모델 선택은 시뮬레이션 설정을 바꾸며, 실제 카메라 이미지를 학습된 가중치로 추론하지 않습니다. 대시보드 수치를 실측 모델 성능이나 설비 응답시간으로 해석하지 마세요.
+> 기본 서버는 모의 검사입니다. 로컬 Real AI는 Unity 제품 유형에 맞는 MVTec 평가 사진을 순환 선택해 실제 추론합니다. Unity 카메라 촬영 및 실물 설비 제어는 포함하지 않습니다.
+
+## 로컬 Real AI 실행
+
+저장소 루트에서 학습 의존성과 backend/requirements.txt, tzdata를 같은 Python 환경에 설치하고 활성화합니다. 최초 실행 시 사전학습 가중치가 필요합니다.
+
+```powershell
+python train_patchcore.py --data data/mvtec_ad/metal_nut --out artifacts/live --seed 42
+python -m backend.app.live
+python -m unittest discover -s tests
+$env:VISION_REAL_AI = "1"
+$env:VISION_DB_PATH = "artifacts/live/demo.db"
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+학습 후 재시작은 환경 변수와 uvicorn만 필요합니다. 별도 터미널에서 아래 대시보드 실행 절차를 따르고 모델 메뉴에서 Real AI를 선택합니다. 로컬 Vite의 기본 API 주소에서만 Unity의 Render 검사 요청을 로컬로 전환합니다.
+
+- PatchCore: 정상 198장 학습, 나머지 정상 22장의 점수 95백분위로 임계값 결정. 공식 테스트 115장 평가.
+- 지도학습 실험: 공식 테스트 115장을 별도로 층화 분할(80/35, seed 42). 고정 WideResNet 특징에 로지스틱 회귀를 학습합니다. PatchCore 학습에는 사용하지 않습니다.
+- Cascade는 PatchCore로 양불을 결정한 뒤 불량 유형을 선택합니다. Linear는 5종 중 최고 확률을 선택합니다. 신뢰도는 선택한 유형의 선형 분류 확률이며 이상 점수는 두 모드 모두 PatchCore 기준입니다.
+- artifacts/live/results.json과 comparison.json은 서로 다른 평가 집합입니다. 반복 재생한 세션의 통계는 독립 평가가 아닙니다. 이미지별 히트맵은 실제 패치 거리, 기존 5×5 집계는 모의 분포입니다.
 
 [빠른 시작](#빠른-시작) · [시스템 구성도](#시스템-구성도) · [배포](#배포) · [프로젝트 기준](docs/PROJECT_CONTEXT.md) · [배포 가이드](DEPLOY.md)
 

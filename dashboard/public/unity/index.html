@@ -126,6 +126,20 @@
 
       document.querySelector("#unity-loading-bar").style.display = "block";
 
+      // Route only the simulator's API calls when running the local GPU demo.
+      const gateway = location.search === "?gpu=1";
+      if (gateway || (["localhost", "127.0.0.1"].includes(location.hostname) && location.search === "?local=1")) {
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = (input, init) => {
+          const url = new URL(input instanceof Request ? input.url : input, location.href);
+          if (url.origin === "https://vision-ai-defect-api.onrender.com" &&
+              /^\/api\/(health|spawn|predict)$/.test(url.pathname)) {
+            const target = (gateway ? location.origin : "http://127.0.0.1:8000") + url.pathname + url.search;
+            input = input instanceof Request ? new Request(target, input) : target;
+          }
+          return originalFetch(input, init);
+        };
+      }
       var script = document.createElement("script");
       script.src = loaderUrl;
       script.onload = () => {

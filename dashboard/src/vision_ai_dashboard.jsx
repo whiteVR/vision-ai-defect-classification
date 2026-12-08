@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useInspectionData } from "./useInspectionData";
 import { useModels, formatModelName } from "./useModels";
 import ModelSelector from "./ModelSelector";
@@ -180,6 +180,8 @@ export default function Dashboard() {
           <button onClick={downloadCsv} title="현재 세션 검사 이력을 CSV로 다운로드" style={{ background: "#1e3a5f", color: "#dbeafe", border: "1px solid #2563eb", borderRadius: 6, padding: "5px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", letterSpacing: 0.5 }}>
             CSV 다운로드
           </button>
+          {import.meta.env.VITE_GPU_URL?.startsWith("https://") && import.meta.env.VITE_GPU_GATEWAY !== "1" &&
+            <a href={import.meta.env.VITE_GPU_URL} target="_blank" rel="noreferrer" style={{color:"#38bdf8"}}>Real AI · GPU</a>}
           <ModelSelector
             models={availableModels}
             active={activeModel}
@@ -345,7 +347,7 @@ export default function Dashboard() {
           <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: 16, flex: "0 1 220px", minWidth: 180 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "#a9b4c7", textTransform: "uppercase", letterSpacing: 1, marginBottom: 8 }}>결함 위치 히트맵</div>
             <DefectHeatmap defects={defects} />
-            <div style={{ fontSize: 10.5, color: "#8b98ad", textAlign: "center", marginTop: 6 }}>제품 표면 5×5 영역</div>
+            <div style={{ fontSize: 10.5, color: "#8b98ad", textAlign: "center", marginTop: 6 }}>제품 표면 5×5 영역 (모의 분포)</div>
           </div>
 
           {/* Recent Log */}
@@ -392,6 +394,7 @@ export default function Dashboard() {
 
           <aside className="unity-column">
             <UnityPanel ready={ready} />
+            {activeModel?.startsWith("Real AI") && <LiveResults product={latestProduct} />}
           </aside>
         </div>
       </div>
@@ -404,4 +407,27 @@ export default function Dashboard() {
       `}</style>
     </div>
   );
+}
+
+function LiveResults({ product }) {
+  const [metrics, setMetrics] = useState({})
+  useEffect(() => {
+    const base = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000"
+    fetch(base + "/api/live/comparison").then(r => r.json()).then(setMetrics).catch(() => setMetrics(null))
+  }, [])
+  return <section style={{ padding: 14, color: "#f1f5f9", background: "#0f172a" }}>
+    <strong>MVTec 실제 이미지 · PatchCore 이상 영역</strong>
+    {product?.sample && <>
+      <p>{product.id} · {product.groundTruth} → {product.prediction} · 이상 점수 {product.anomalyScore.toFixed(3)} / 기준 {product.threshold.toFixed(3)}</p>
+      <div style={{display:"flex", gap:8}}>
+        {["원본","히트맵","합성"].map((label,i) => <div key={label} style={{flex:1,minWidth:0}}>
+          <img style={{width:"100%"}} alt={label} src={product.sample+"?view="+i}/>{label}
+        </div>)}
+      </div>
+    </>}
+    <h4>오프라인 비교 · 공통 평가 35장</h4>
+    {!metrics && "평가 결과 조회 실패"}
+    {Object.entries(metrics ?? {}).map(([name,m]) => <p key={name}>{name}<br/>
+      이진 정확도 {(100*m.accuracy).toFixed(1)}% · 유형 정확도 {(100*m.type_accuracy).toFixed(1)}% · F1 {m.f1.toFixed(3)} · P95 {m.p95_ms.toFixed(1)}ms</p>)}
+  </section>
 }

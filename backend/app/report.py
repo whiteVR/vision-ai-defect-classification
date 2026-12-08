@@ -46,7 +46,7 @@ def _font_name(bold: bool = False) -> str:
     return "Helvetica-Bold" if bold else "Helvetica"
 
 
-def build_inspector_report(statistics: StatisticsResponse, history: list[PredictResponse], session_id: str, model_name: str, unity_screenshot: str | None = None) -> tuple[bytes, str]:
+def build_inspector_report(statistics: StatisticsResponse, history: list[PredictResponse], session_id: str, model_name: str, unity_screenshot: str | None = None, comparison=None) -> tuple[bytes, str]:
     font, bold = _font_name(), _font_name(True)
     generated = datetime.now(ZoneInfo("Asia/Seoul"))
     filename = f"Inspector Report-{generated.strftime('%Y-%m-%d-%Hh-%Mm-%Ss')}.pdf"
@@ -69,6 +69,13 @@ def build_inspector_report(statistics: StatisticsResponse, history: list[Predict
     story.extend([paragraph("시스템 성능 지표", heading), _dashboard_row([_performance_panel(statistics, font, bold), _latest_result(history, font, bold)], [88 * mm, 88 * mm]), paragraph("양품/불량 비율", heading), _pie_panel(history, font), PageBreak()])
     story.extend([paragraph("불량률 추이 (실시간)", heading), _trend_panel(history, font, "불량률", "#ef4444"), paragraph("정확도 추이 (실시간)", heading), _trend_panel(history, font, "정확도", "#22c55e"), PageBreak()])
     story.extend([_dashboard_row([_defect_bar_chart(history, font, bold), _heatmap(history, font, bold)], [118 * mm, 58 * mm]), paragraph("검사 이력", heading), _history_table(history, font, bold), Spacer(1, 3 * mm), _system_info_bar(model_name, statistics.average_inference_ms, font), Spacer(1, 2 * mm), paragraph("이 보고서는 다운로드 시점의 대시보드 데이터와 시각화 결과를 포함합니다.", small)])
+    if comparison:
+        story.extend([PageBreak(), paragraph("MVTec 모델 비교 · 공통 평가 35장", heading)])
+        for name, m in comparison.items():
+            story.extend([paragraph(name, heading),
+                paragraph(" / ".join(f"{key}: {m[key]:.1%}" for key in ("accuracy","precision","recall","f1","auroc"))),
+                paragraph(f"유형 정확도: {m['type_accuracy']:.1%} · 평균 {m['mean_ms']:.1f}ms · P95 {m['p95_ms']:.1f}ms · P99 {m['p99_ms']:.1f}ms")])
+        story.append(paragraph("공식 테스트 세트를 지도학습용 80장과 평가용 35장으로 재분할한 별도 실험입니다."))
     document.build(story, onFirstPage=_page_background, onLaterPages=_page_background)
     return buffer.getvalue(), filename
 
@@ -264,7 +271,7 @@ def _heatmap(history: list[PredictResponse], font: str, bold: str) -> Drawing:
     maximum = max(1, max(max(row) for row in grid))
     drawing = Drawing(58 * mm, 68 * mm)
     drawing.add(Rect(0, 0, 58 * mm, 68 * mm, fillColor=PANEL, strokeColor=BORDER))
-    drawing.add(String(5 * mm, 61 * mm, "결함 위치 히트맵", fontName=bold, fontSize=10, fillColor=TEXT))
+    drawing.add(String(5 * mm, 61 * mm, "결함 위치 히트맵 (모의)", fontName=bold, fontSize=10, fillColor=TEXT))
     size, start_x, start_y = 8 * mm, 9 * mm, 16 * mm
     for row in range(5):
         for col in range(5):

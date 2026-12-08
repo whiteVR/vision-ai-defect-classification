@@ -37,7 +37,7 @@ export default function ModelSelector({ models, active, onSelect, switching, err
         {models.length === 0 && <option value="">불러오는 중…</option>}
         {models.map((name) => (
           <option key={name} value={name}>
-            {formatModelName(name)}
+            {name.startsWith("Real AI") ? name : "Simulation · " + formatModelName(name)}
           </option>
         ))}
       </select>

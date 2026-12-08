@@ -51,7 +51,8 @@ export default function UnityPanel({ ready = true }) {
       >
         {ready ? (
           <iframe
-            src="/unity/index.html"
+            src={import.meta.env.VITE_GPU_GATEWAY === "1" ? "/unity/index.html?gpu=1" : import.meta.env.DEV && (import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8000") === "http://127.0.0.1:8000"
+              ? "/unity/index.html?local=1" : "/unity/index.html"}
             title="Unity WebGL 시뮬레이션"
             allow="fullscreen; autoplay"
             scrolling="no"

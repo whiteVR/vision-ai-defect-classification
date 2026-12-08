@@ -30,6 +30,8 @@ function normalize(item) {
 
   return {
     id: item.image_id,
+    sample: item.heatmap_url?.startsWith("/api/live/image/") ? API_BASE + item.heatmap_url : null,
+    threshold: item.threshold,
     groundTruth,
     prediction,
     hasLabel,

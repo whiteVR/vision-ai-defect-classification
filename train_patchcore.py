@@ -237,6 +237,8 @@ def main() -> None:
         for record in index.test_records
     ]
 
+    np.random.default_rng(args.seed).shuffle(train_items)
+    validation, train_items = train_items[:22], train_items[22:]
     extractor = PatchFeatureExtractor(pretrained=not args.no_pretrained).to(device).eval()
 
     # ---- 1. 정상 패치 특징 수집 ----
@@ -252,6 +254,11 @@ def main() -> None:
     started = time.perf_counter()
     indices = greedy_coreset(features, args.coreset_ratio, device, args.seed)
     memory_bank = features[indices].to(device)
+    calibration = [
+        torch.cdist(extractor(image.to(device))[0], memory_bank).amin(1).max().item()
+        for image, *_ in DataLoader(MVTecDataset(validation, args.size))
+    ]
+    threshold = float(np.quantile(calibration, 0.95))
     print(f"메모리 뱅크 {tuple(memory_bank.shape)} — {time.perf_counter() - started:.1f}초")
 
     # ---- 3. 평가 ----
@@ -294,7 +301,6 @@ def main() -> None:
         float(roc_auc_score(masks.ravel().astype(int), maps.ravel())) if masks.sum() > 0 else None
     )
 
-    threshold = optimal_threshold(scores, binary)
     predicted = (scores >= threshold).astype(int)
     tp = int(((predicted == 1) & (binary == 1)).sum())
     tn = int(((predicted == 0) & (binary == 0)).sum())
@@ -327,6 +333,10 @@ def main() -> None:
         "coreset_ratio": args.coreset_ratio,
         "memory_bank_size": int(memory_bank.shape[0]),
         "train_count": len(train_items),
+        "seed": args.seed,
+        "calibration_good_p95": [str(v[0]) for v in validation],
+        "torch": str(torch.__version__),
+        "checkpoint": str(args.out / "memory_bank.pt"),
         "test_count": len(test_items),
         "image_auroc": round(image_auroc * 100, 2),
         "pixel_auroc": round(pixel_auroc * 100, 2) if pixel_auroc is not None else None,
@@ -339,6 +349,8 @@ def main() -> None:
         "per_class_recall": per_class,
         "latency_ms": {
             "mean": round(float(np.mean(warm)), 2),
+            "p95": float(np.percentile(warm, 95)),
+            "p99": float(np.percentile(warm, 99)),
             "std": round(float(np.std(warm)), 2),
             "min": round(float(np.min(warm)), 2),
             "max": round(float(np.max(warm)), 2),

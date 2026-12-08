@@ -76,6 +76,30 @@ def _save_active_model(model: str) -> None:
 # 우선순위: 런타임 선택(.active_model 파일) > 배포 기본값(ACTIVE_MODEL 환경변수) > 엔진 기본값.
 # 프리티어는 파일시스템이 휘발성이라 파일이 안 남으므로, 배포 시작 모델은 환경변수로 고정한다.
 engine = MockInferenceEngine()
+live = None
+live_mode = None
+live_modes = ()
+comparison = {}
+if os.getenv("VISION_REAL_AI") == "1":
+    import json
+    from backend.app.live import Inspector, MODES, OUT
+    live = Inspector().load()
+    live_modes = MODES
+    comparison = json.loads((OUT / "comparison.json").read_text(encoding="utf8"))["metrics"]
+
+
+@app.get("/api/live/comparison")
+def live_comparison():
+    return comparison
+
+
+@app.get("/api/live/image/{index}")
+async def live_image(index: int, view: int = 1):
+    if live is None or index not in live.test or view not in (0, 1, 2):
+        raise HTTPException(404)
+    output = io.BytesIO()
+    live.images(index)[view].save(output, "PNG")
+    return StreamingResponse(iter([output.getvalue()]), media_type="image/png")
 _initial_model = _load_active_model() or os.environ.get("ACTIVE_MODEL", "").strip()
 if _initial_model:
     engine.set_model(_initial_model)
@@ -100,7 +124,7 @@ def health() -> HealthResponse:
     return HealthResponse(
         status="ok",
         model_loaded=True,
-        model_name=engine.model_name,
+        model_name=live_mode or engine.model_name,
         device="mock",
     )
 
@@ -108,16 +132,11 @@ def health() -> HealthResponse:
 @app.post("/api/predict", response_model=PredictResponse)
 async def predict(request: Request) -> PredictResponse:
     payload = await _parse_predict_request(request)
-    result = engine.predict(
-        MockInferenceInput(
-            image_id=payload.image_id,
-            defect_type_hint=payload.defect_type_hint,
-        )
-    )
-
-    # 정답 라벨은 추론에 관여하지 않고 그대로 통과시킨다.
-    # 대시보드가 판정과 비교해 지표를 계산하는 데 사용한다.
-    result.ground_truth = _normalize_label(payload.ground_truth)
+    if live_mode:
+        result = live.predict(payload, _normalize_label(payload.ground_truth or payload.defect_type_hint), live_mode)
+    else:
+        result = engine.predict(MockInferenceInput(image_id=payload.image_id, defect_type_hint=payload.defect_type_hint))
+        result.ground_truth = _normalize_label(payload.ground_truth)
     result.session_id = payload.session_id or session_id
     result.status = "completed"
 
@@ -158,7 +177,7 @@ def list_models() -> dict:
     대시보드가 마운트될 때 드롭다운을 채우기 위한 읽기 전용 엔드포인트다.
     POST /api/model 은 이력을 초기화하므로 조회 목적으로 쓰면 안 된다.
     """
-    return {"active": engine.model_name, "available": engine.available_models()}
+    return {"active": live_mode or engine.model_name, "available": [*engine.available_models(), *live_modes]}
 
 
 @app.post("/api/model")
@@ -170,7 +189,10 @@ def set_model(payload: dict) -> dict:
     --reload 로 서버가 재시작되어도 유지된다.
     """
     global started_at, spawned_count, session_id, history
+    global live_mode
     requested = payload.get("model", "")
+    if requested not in [*engine.available_models(), *live_modes]:
+        raise HTTPException(400, "Unknown model")
     cleared = len(history)
     history.clear()
     spawned_count = 0
@@ -178,12 +200,14 @@ def set_model(payload: dict) -> dict:
     history = []
     started_at = monotonic()
 
-    active = engine.set_model(requested)
-    _save_active_model(active)
+    live_mode = requested if requested in live_modes else None
+    active = live_mode or engine.set_model(requested)
+    if not live_mode:
+        _save_active_model(active)
 
     return {
         "model": active,
-        "available": engine.available_models(),
+        "available": [*engine.available_models(), *live_modes],
         "cleared": cleared,
     }
 
@@ -235,7 +259,7 @@ def statistics_detailed() -> dict:
     latencies = [item.inference_ms for item in history]
 
     return {
-        "model": engine.model_name,
+        "model": live_mode or engine.model_name,
         "session_id": session_id,
         "total_count": len(history),
         "labeled_count": len(labeled),
@@ -282,6 +306,7 @@ def export_csv() -> StreamingResponse:
         "threshold",
         "inference_ms",
         "timestamp",
+        "model", "sample_url",
     ])
     for item in rows:
         writer.writerow([
@@ -296,6 +321,7 @@ def export_csv() -> StreamingResponse:
             item.threshold,
             item.inference_ms,
             item.timestamp,
+            live_mode or engine.model_name, item.heatmap_url or "",
         ])
 
     filename = f"inspection-{session_id}.csv"
@@ -311,8 +337,9 @@ def _pdf_response(unity_screenshot: str | None = None) -> StreamingResponse:
         statistics(),
         store.load_history(session_id, 500),
         session_id,
-        engine.model_name,
+        live_mode or engine.model_name,
         unity_screenshot,
+        comparison=comparison if live_mode else None,
     )
     return StreamingResponse(
         iter([report]),
