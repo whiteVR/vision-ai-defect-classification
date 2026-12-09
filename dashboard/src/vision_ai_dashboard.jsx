@@ -180,8 +180,8 @@ export default function Dashboard() {
           <button onClick={downloadCsv} title="현재 세션 검사 이력을 CSV로 다운로드" style={{ background: "#1e3a5f", color: "#dbeafe", border: "1px solid #2563eb", borderRadius: 6, padding: "5px 12px", fontSize: 12, fontWeight: 700, cursor: "pointer", letterSpacing: 0.5 }}>
             CSV 다운로드
           </button>
-          {import.meta.env.VITE_GPU_URL?.startsWith("https://") && import.meta.env.VITE_GPU_GATEWAY !== "1" &&
-            <a href={import.meta.env.VITE_GPU_URL} target="_blank" rel="noreferrer" style={{color:"#38bdf8"}}>Real AI · GPU</a>}
+          {import.meta.env.PROD && import.meta.env.VITE_GPU_GATEWAY !== "1" &&
+            <a href={import.meta.env.VITE_GPU_URL || "https://purge-kindle-record.ngrok-free.dev"} target="_blank" rel="noreferrer" style={{color:"#38bdf8"}}>Real AI · GPU</a>}
           <ModelSelector
             models={availableModels}
             active={activeModel}
